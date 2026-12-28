@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<meta name="kit-budget-page" content="2">
+<title>Family budget</title>
+<!--
+  Family budget kit, v2 (2026-12-22). Built on v1 (2026-12-20).
+  New in v2: household interview, household panel, All view, repeating rows, Pause.
+  v2.1 (2026-12-23): loading the tracker again keeps your changes; card rows repeat too;
+  one shared sheet on the Mac when the budget-server tag below is filled in (the Mac does that).
+  One plain file. Works with no AI and no internet. With no server the data lives in this browser (localStorage);
+  Settings > Data exports and imports it. Sample data until you load your own.
+  v2.4 (2026-12-27): the kit's box about prompts, and a short message in place of the long home server prompt.
+  v2.3 (2026-12-26): works with the kit's own home server (home-server/home.py), so one sheet follows you between devices.
+  v2.2 (2026-12-25): two buttons to bring a partner in, each with Hide, and Edit people.
+  Rules: last 4 digits only, never full card or account numbers. No passwords anywhere.
+-->
+<!-- One shared sheet: the Mac fills this in when it serves the page. Empty = the sheet stays in this browser. -->
+<meta name="budget-server" content="">
+<style>
+:root{--r:18px}
+body[data-theme=light]{--bg:#fbfaf7;--panel:#fff;--ink:#2d2a32;--soft:#8a8592;--line:#ece8f0;--chip:#f1eef4;--inc:#b9dcc6;--cc:#c9c3ec;--debt:#f2c6b6;--exp:#f3dfa8;--good:#5fa97f;--mid:#e9c46a;--bad:#d9796a;--dot:#e0604f;--shadow:0 1px 3px rgba(0,0,0,.08)}
+body[data-theme=dark]{--bg:#17161b;--panel:#211f27;--ink:#ece9f2;--soft:#9b96a6;--line:#2e2b36;--chip:#2a2731;--inc:#5f8f73;--cc:#7d74b8;--debt:#b47f6c;--exp:#b8a061;--good:#7fcf9f;--mid:#e4c470;--bad:#ef8f7f;--dot:#ff7a66;--shadow:0 1px 3px rgba(0,0,0,.5)}
+body[data-theme=meadow]{--bg:#f4f8f1;--panel:#fdfefb;--ink:#2f3a2e;--soft:#7f8b7d;--line:#e3ebde;--chip:#e8efe3;--inc:#a9d8b8;--cc:#bcd3f0;--debt:#f5c2cf;--exp:#f4e3a3;--good:#63a77a;--mid:#e6c66f;--bad:#df8a8a;--dot:#d9655a;--shadow:0 1px 3px rgba(40,70,40,.08)}
+body[data-theme=dusk]{--bg:#f6f1f7;--panel:#fffbfe;--ink:#3a2f3d;--soft:#8f8193;--line:#efe4f0;--chip:#f0e6f1;--inc:#bfe3dc;--cc:#c5c0f0;--debt:#f8cdb0;--exp:#f3bfd6;--good:#6aae95;--mid:#e8c27a;--bad:#d98299;--dot:#d65a6e;--shadow:0 1px 3px rgba(70,40,70,.08)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.35 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select,textarea{-webkit-user-select:text;user-select:text;font:inherit;font-size:16px;color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 20px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:13px}
+.top .sample{background:var(--chip);border-radius:8px;padding:2px 8px;font-size:11.5px}
+.iconbtn{background:none;border:0;padding:6px;color:var(--soft)}
+.iconbtn svg{width:24px;height:24px;display:block}
+/* period selector */
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;margin:14px 0 4px}
+.seg button{flex:1;border:0;background:none;padding:8px 0;border-radius:9px;font-size:14px;color:var(--soft)}
+.seg button.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:var(--shadow)}
+.btns{display:flex;gap:8px;margin:14px 0 4px}
+.btns button{flex:1;border:1.5px solid var(--line);background:var(--panel);padding:8px 0;border-radius:20px;font-size:14px;color:var(--soft)}
+.btns button.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+.when{display:flex;justify-content:center;align-items:center;gap:14px;color:var(--soft);font-size:13px;margin:6px 0 0}
+.when button{border:0;background:none;color:var(--soft);font-size:18px;padding:2px 10px}
+.when .lbl{min-width:170px;text-align:center}
+/* bottom line */
+.big{text-align:center;margin:16px auto 4px;cursor:pointer;display:block;border:0;background:none;width:100%}
+.big .lab{letter-spacing:.18em;font-size:13px;font-weight:700}
+.big .num{font-size:clamp(52px,14vw,88px);font-weight:700;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.big .tap{font-size:12px;color:var(--soft)}
+.pos{color:var(--good)}.negc{color:var(--bad)}
+.gauges{display:flex;justify-content:space-between;gap:10px;margin:14px 0 22px}
+.g{flex:1;text-align:center;border:0;background:none;padding:0}
+.g svg{width:100%;max-width:170px;height:auto}
+.g .v{font-weight:700;font-size:16px;margin-top:-6px}.g .t{font-size:11.5px;color:var(--soft)}
+/* sections */
+.sec{background:var(--panel);border:2px solid;border-radius:var(--r);padding:4px 14px;margin:0 0 18px}
+.sec[data-sec=inc]{border-color:var(--inc)}.sec[data-sec=cc]{border-color:var(--cc)}.sec[data-sec=debt]{border-color:var(--debt)}.sec[data-sec=exp]{border-color:var(--exp)}
+.row{display:flex;align-items:center;min-height:44px;border-top:1px solid var(--line);cursor:pointer;position:relative;touch-action:pan-y}
+.rows>.row:first-child{border-top:0}
+.tg{width:20px;height:20px;border-radius:5px;border:1.5px solid var(--line);margin-right:8px;font-size:13px;line-height:16px;text-align:center;color:var(--soft);flex:none;background:var(--panel);padding:0}
+.tg.blank{visibility:hidden}
+.chev{width:14px;color:var(--soft);font-size:11px;flex:none;transition:transform .15s}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px}
+.amt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.head>.nm{font-weight:700;font-size:16px}.head>.amt{font-size:16px}
+.sub{color:var(--soft);font-size:12px;margin-left:6px;font-weight:400}
+.info{cursor:default;min-height:34px;font-size:13.5px;color:var(--soft)}
+.info .amt{font-weight:500}
+.tx{font-size:14px}
+.tx .date{color:var(--soft);font-size:12px;width:50px;flex:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dot);display:inline-block;margin-right:6px;vertical-align:1px}
+.need{color:var(--dot);font-size:12px}
+.promo{height:4px;border-radius:3px;margin:-4px 0 4px;display:flex;overflow:hidden;background:var(--line)}
+.promo .gr{background:var(--good)}.promo .rd{background:var(--bad)}
+.promo-l{font-size:11px;color:var(--soft);margin:0 0 6px}
+.row.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,40%{background:color-mix(in srgb,var(--mid) 35%,transparent)}100%{background:transparent}}
+.row.lifted{background:var(--chip);box-shadow:var(--shadow);border-radius:10px;z-index:3}
+.row.dragging{opacity:.9;background:var(--chip);border-radius:10px;z-index:5}
+.dropline{height:3px;background:var(--ink);border-radius:2px;margin:-2px 0}
+.empty{color:var(--soft);font-size:13px;padding:10px 0}
+.foot{text-align:center;color:var(--soft);font-size:11.5px;margin-top:6px}
+.warn{color:var(--bad)}
+/* menu, sheets, toast */
+.menu{position:fixed;z-index:50;background:var(--panel);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);min-width:190px;overflow:hidden;border:1px solid var(--line)}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 16px;font-size:15px;border-top:1px solid var(--line)}
+.menu button:first-child{border-top:0}
+.menu button.danger{color:var(--bad)}
+.menu button:disabled{color:var(--soft);opacity:.5}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:40}
+.sheet{position:fixed;z-index:45;left:0;right:0;bottom:0;top:max(40px,env(safe-area-inset-top));background:var(--bg);border-radius:20px 20px 0 0;overflow:auto;padding:16px 20px 40px;box-shadow:0 -8px 30px rgba(0,0,0,.15)}
+.sheet .in{max-width:760px;margin:0 auto}
+.sheet h2{font-size:20px;margin:4px 0 12px;display:flex;justify-content:space-between;align-items:center}
+.sheet h3{font-size:14px;color:var(--soft);font-weight:600;margin:18px 0 8px;letter-spacing:.04em;text-transform:uppercase}
+.close{border:0;background:var(--chip);border-radius:20px;padding:6px 14px;font-size:14px}
+.card{background:var(--panel);border-radius:14px;padding:12px 14px;border:1px solid var(--line);margin-bottom:10px}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.kv:first-child{border-top:0}
+.kv span:first-child{color:var(--soft)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .h{font-size:11px;color:var(--soft);text-align:center}
+.cal button{border:0;border-radius:10px;padding:6px 2px;min-height:54px;font-size:11px;text-align:center;background:var(--panel);box-shadow:var(--shadow)}
+.cal button b{display:block;font-size:13px;margin-bottom:2px}
+.cal .blankday{visibility:hidden}
+.list button{display:flex;width:100%;justify-content:space-between;border:0;background:var(--panel);border-radius:10px;padding:10px 12px;margin-bottom:6px;box-shadow:var(--shadow);font-size:14px}
+.bar{height:6px;border-radius:3px;margin-top:4px}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sw{min-width:0;border:2px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;background:var(--panel);font-size:12.5px}
+.sw.on{border-color:var(--ink);font-weight:600}
+.sw i{display:flex;gap:3px;justify-content:center;margin-bottom:6px}
+.sw i b{width:14px;height:14px;border-radius:50%;display:block}
+.pick{display:flex;gap:8px;flex-wrap:wrap}
+.pick button{border:1.5px solid var(--line);background:var(--panel);border-radius:20px;padding:7px 14px;font-size:14px}
+.pick button.on{border-color:var(--ink);font-weight:600}
+.field{display:block;margin:0 0 10px}
+.field span{display:block;font-size:12px;color:var(--soft);margin-bottom:3px}
+.field input,.field select,.field textarea{width:100%;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel)}
+.field.unsure input,.field.unsure select{border-color:var(--mid);background:color-mix(in srgb,var(--mid) 12%,var(--panel))}
+.field .why{font-size:11.5px;color:var(--soft);margin-top:3px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1;min-width:120px;border:0;border-radius:12px;padding:12px;font-weight:600;background:var(--chip)}
+.actions button.primary{background:var(--good);color:#fff}
+.actions button.danger{background:var(--bad);color:#fff}
+.approve{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.receipt{background:var(--panel);border-radius:14px;padding:10px;border:1px solid var(--line);text-align:center}
+.receipt img{width:100%;max-width:320px;border-radius:6px}
+.receipt .cap{font-size:11.5px;color:var(--soft);margin-top:6px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:flex;gap:14px;align-items:center;z-index:60;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.toast button{border:0;background:none;color:var(--bg);font-weight:700;text-decoration:underline}
+/* v2: household panel, repeating rows, interview */
+.hh{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:8px 0 0;overflow:hidden}
+.hh-t{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:none;padding:8px 14px;text-align:left;font-size:13.5px}
+.hh-t .w{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hh-b{padding:2px 14px 14px;border-top:1px solid var(--line)}
+.cnt{display:flex;align-items:center;min-height:46px}.cnt>span:first-child{flex:1}
+.cnt button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);font-size:20px;line-height:1;padding:0}
+.cnt button:disabled{opacity:.35}.cnt b{width:40px;text-align:center;font-variant-numeric:tabular-nums}
+.inl{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.inl input{flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel)}
+.inl .k{width:62px;flex:none;color:var(--soft);font-size:12.5px}
+.inl .x{border:0;background:none;color:var(--soft);width:40px;height:40px;font-size:18px;flex:none;padding:0}
+.hh h4,.iv h4{font-size:12.5px;color:var(--soft);font-weight:600;margin:14px 0 8px}
+.hint{font-size:12.5px;color:var(--ink);background:color-mix(in srgb,var(--mid) 18%,var(--panel));border-radius:10px;padding:8px 10px;margin:8px 0}
+.setup{background:var(--chip);border-radius:14px;padding:12px 14px;margin:8px 0 0;font-size:14px}
+.setup .pick{margin-top:10px}.setup .go{background:var(--ink)!important;color:var(--bg)}
+.nm.two{white-space:normal;padding-top:5px;padding-bottom:5px}
+.nm.two .l1,.nm.two .l2{display:block;overflow:hidden;text-overflow:ellipsis}
+.nm.two .l2{font-size:11.5px;color:var(--soft);line-height:1.25}
+.rb{width:34px;height:40px;border:0;background:none;padding:8px;color:var(--soft);opacity:.45;flex:none}
+.rb svg{width:18px;height:18px;display:block}
+.rb.on{color:var(--good);opacity:1}.rb.paused{color:var(--bad);opacity:1}
+.rb+.amt,.rb+.rb{margin-left:0}.row .rb+.amt{padding-left:6px}
+.autoi svg{width:12px;height:12px;vertical-align:-1px;margin-right:4px;color:var(--soft)}
+.prog{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin:0 0 14px}.prog i{display:block;height:100%;background:var(--good)}
+.iv .q{font-size:15px;margin:0 0 12px}
+.it{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;margin-bottom:8px}
+.it.on{border-color:var(--good)}
+.it>button{display:flex;gap:10px;align-items:center;width:100%;min-height:46px;border:0;background:none;text-align:left;padding:8px 12px}
+.it .ck{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line);flex:none;text-align:center;line-height:19px;font-size:14px}
+.it.on .ck{background:var(--good);border-color:var(--good);color:#fff}
+.itf{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding:2px 12px 4px}
+.itf .field{min-width:0}.itf .field input,.itf .field select{min-width:0;height:44px;-webkit-appearance:none;appearance:none}
+.addf{width:100%;min-height:46px;border:1.5px dashed var(--soft);background:none;border-radius:14px;margin:4px 0 8px}
+.ivnav{position:sticky;bottom:-40px;background:var(--bg);padding:10px 0 calc(14px + env(safe-area-inset-bottom));margin-bottom:-40px;display:flex;gap:10px}
+.ivnav button{flex:1;border:0;border-radius:12px;padding:13px;font-weight:600;background:var(--chip)}.ivnav .primary{background:var(--ink);color:var(--bg)}
+.sheet.iv~.toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+.lnk{border:0;background:none;padding:4px 0;text-decoration:underline;font-weight:600}
+.toast{width:max-content;max-width:calc(100vw - 32px)}
+@media (max-width:560px){.rb{width:28px;padding:8px 5px}.nm.two{padding-right:2px}.nm.two .sub{display:none}.itf .field span{min-height:16px}}
+
+/* v2.2: people */
+.ppl{display:grid;gap:8px;margin:8px 0 14px}
+.pb{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pgo{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:54px;border:0;background:none;text-align:left;padding:8px 14px;font-weight:600}
+.pgo svg{width:24px;height:24px;flex:none;color:var(--good)}
+.pgo small{display:block;font-weight:400;font-size:12px;color:var(--soft)}
+.phide{border:0;border-left:1px solid var(--line);background:none;color:var(--soft);padding:0 16px;font-size:13px}
+.stp{padding-left:20px;margin:0 0 12px}.stp li{margin-bottom:8px}
+.inl .l4{flex:0 0 76px}.inl .more{width:auto;font-size:13px;text-decoration:underline}
+.actions.gone{margin-top:32px}.actions button:disabled,.pick button:disabled{opacity:.4}
+/* v2.1: shared sheet, transfers, flagged lines */
+#sync{max-width:760px;margin:0 auto;padding:6px 16px 0;font-size:12px;color:var(--soft);display:flex;gap:10px;align-items:center;justify-content:center;text-align:center}
+#sync.bad{position:sticky;top:0;z-index:5;background:var(--bad);color:#fff;font-size:13.5px;padding:8px 14px;text-align:left;justify-content:space-between}
+#sync button{border:1.5px solid #fff;background:none;color:#fff;border-radius:16px;padding:6px 12px;font-weight:600;flex:none}
+.row.xfer .amt{color:var(--soft)}
+.goneflag{color:var(--bad);font-size:11.5px}
+
+.hidden{display:none!important}
+.small{font-size:12px;color:var(--soft)}
+@media (max-width:420px){.approve{gap:8px}.approve .field input,.approve .field select{padding:7px 6px;font-size:13px}}
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap" id="askbox" style="padding-bottom:0" hidden><p class="small" id="asksay" role="status"></p><textarea id="asktext" readonly hidden aria-label="The prompt" style="width:100%;min-height:200px"></textarea></div>
+<div class="wrap" id="app"></div>
+<script>
+"use strict";
+/* ============================================================
+   Storage and state
+   ============================================================ */
+const KEY = 'familyBudgetKit.v2';
+const OPEN_KEY = 'familyBudgetKit.v2.open';
+const V1_KEY = 'familyBudgetKit.v1';           // read once to copy your own v1 data over; never changed
+const DRAFT_KEY = 'familyBudgetKit.v2.interview'; // an unfinished interview
+// some previews block saving; the page still works there, but says so in the footer
+let SAVES = true;
+const store = (() => { try { const s = window.localStorage; s.setItem('fbk.test', '1'); s.removeItem('fbk.test'); return s; } catch (_) { SAVES = false; const m = {}; return {getItem: k => k in m ? m[k] : null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }}; } })();
+const setAddress = (...a) => { try { history.replaceState(...a); } catch (_) {} };
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S;                         // the whole data store
+let OPEN = new Set();          // open row keys (remembered)
+let UNDO = [];                 // snapshots for undo
+let VIEW = null;               // last built view tree
+let ROWMAP = new Map();        // key -> view node
+
+function save() { if (SERVER) saveShared(); else store.setItem(KEY, JSON.stringify(S)); }
+function saveOpen() { store.setItem(OPEN_KEY, JSON.stringify([...OPEN])); }
+function snapshot() { UNDO.push(JSON.stringify(S)); if (UNDO.length > 30) UNDO.shift(); }
+function undo() { if (!UNDO.length) return; S = JSON.parse(UNDO.pop()); save(); render(); const open = $('.sheet'); if (open && open.again) open.again(); toast('Undone'); }
+
+/* ============================================================
+   Dates and money (all money is whole cents; all math in code)
+   ============================================================ */
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const todayISO = () => iso(new Date());
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fmt = (c, opts = {}) => {
+  const neg = c < 0, v = Math.abs(c) / 100;
+  const s = v.toLocaleString('en-US', {minimumFractionDigits: opts.whole ? 0 : 2, maximumFractionDigits: opts.whole ? 0 : 2});
+  return (neg ? '-' : '') + '$' + s;
+};
+const cents = x => Math.round(Number(String(x).replace(/[$,\s]/g, '')) * 100) || 0;
+const shortDate = s => { const d = parse(s); return `${MON[d.getMonth()]} ${d.getDate()}`; };
+
+function range() {
+  const p = S.settings.period, a = parse(S.settings.anchor || todayISO());
+  let start, end, label;
+  if (p === 'day') { start = iso(a); end = addDays(start, 1); label = a.toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric', year:'numeric'}); }
+  else if (p === 'week') { const s = new Date(a); s.setDate(a.getDate() - a.getDay()); start = iso(s); end = addDays(start, 7); label = `Week of ${shortDate(start)}, ${s.getFullYear()}`; }
+  else if (p === 'month') { start = iso(new Date(a.getFullYear(), a.getMonth(), 1)); end = iso(new Date(a.getFullYear(), a.getMonth() + 1, 1)); label = `${MONTHS[a.getMonth()]} ${a.getFullYear()}`; }
+  else { start = `${a.getFullYear()}-01-01`; end = `${a.getFullYear() + 1}-01-01`; label = String(a.getFullYear()); }
+  const t = todayISO();
+  if (p === 'all') {
+    let lo = t, hi = t;
+    for (const x of S.tx) { if (x.date < lo) lo = x.date; if (x.date > hi) hi = x.date; }
+    const a0 = parse(lo), z = parse(hi);
+    start = iso(new Date(a0.getFullYear(), a0.getMonth(), 1)); end = iso(new Date(z.getFullYear(), z.getMonth() + 1, 1));
+    const months = (parse(end).getFullYear() - a0.getFullYear()) * 12 + parse(end).getMonth() - a0.getMonth();
+    return {start, end, p, months, label: `All time · ${MON[a0.getMonth()]} ${a0.getFullYear()} to ${MON[z.getMonth()]} ${z.getFullYear()}`};
+  }
+  if (t >= start && t < end && p !== 'day') {
+    const total = Math.round((parse(end) - parse(start)) / 864e5), done = Math.round((parse(t) - parse(start)) / 864e5) + 1;
+    label += ` · day ${done} of ${total}`;
+  }
+  return {start, end, label, p};
+}
+const inRange = (d, r) => d >= r.start && d < r.end;
+function shiftPeriod(dir) {
+  const p = S.settings.period, a = parse(S.settings.anchor || todayISO());
+  if (p === 'all') return;
+  if (p === 'day') a.setDate(a.getDate() + dir);
+  else if (p === 'week') a.setDate(a.getDate() + 7 * dir);
+  else if (p === 'month') { a.setDate(1); a.setMonth(a.getMonth() + dir); }
+  else a.setFullYear(a.getFullYear() + dir);
+  S.settings.anchor = iso(a); save(); render();
+}
+const budgetFactor = r => r.p === 'all' ? r.months : ({day: 12 / 365, week: 12 / 52, month: 1, year: 12}[r.p]);
+
+/* ============================================================
+   Sample data (generic kit defaults: Person A, Person B, sample cards)
+   ============================================================ */
+function sampleData() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const N = {}; let nid = 0;
+  const node = (o) => { const id = o.id || ('n' + (++nid)); N[id] = {children: [], ...o, id}; if (o.parent) N[o.parent].children.push(id); return id; };
+  // section roots
+  node({id: 'inc', type: 'section', name: 'Income'});
+  node({id: 'cc', type: 'section', name: 'Credit cards'});
+  node({id: 'debt', type: 'section', name: 'Debt'});
+  node({id: 'exp', type: 'section', name: 'Expenses'});
+  // income lines
+  const incJob = node({parent: 'inc', type: 'income', name: "Person B's job"});
+  const incB1 = node({parent: 'inc', type: 'income', name: 'Business 1'});
+  const incB2 = node({parent: 'inc', type: 'income', name: 'Business 2'});
+  const incGift = node({parent: 'inc', type: 'income', name: 'Gifts / donations'});
+  const incCash = node({parent: 'inc', type: 'income', name: 'Cashback / rewards'});
+  const incOther = node({parent: 'inc', type: 'income', name: 'Other'});
+  // card holders and cards
+  node({id: 'ccA', parent: 'cc', type: 'holder', person: 'A', name: ''});
+  node({id: 'ccB', parent: 'cc', type: 'holder', person: 'B', name: ''});
+  const c1 = node({parent: 'ccA', type: 'card', name: 'Sample Card 1', last4: '1111', limit: 500000, balance: 210000, rate: 24.99});
+  const c1p = node({parent: c1, type: 'subcard', name: 'Physical card', last4: '2222'});
+  const c1d = node({parent: c1, type: 'subcard', name: 'Digital number', last4: '3333'});
+  const c1t = node({parent: c1, type: 'subcard', name: 'Tap to pay', last4: '4444'});
+  const c2 = node({parent: 'ccA', type: 'card', name: 'Sample Card 2', last4: '5555', limit: 300000, balance: 180000, rate: 0, promoStart: '2026-05-20', promoEnd: '2027-11-20', promoNote: '0% for 18 months'});
+  const c3 = node({parent: 'ccA', type: 'card', name: 'Store card', last4: '6666', limit: 100000, balance: 12000, rate: 29.99});
+  const c4 = node({parent: 'ccB', type: 'card', name: 'Sample Card 3', last4: '7777', limit: 400000, balance: 65000, rate: 21.49});
+  const c5 = node({parent: 'ccB', type: 'card', name: 'Sample Card 4', last4: '8888', limit: 250000, balance: 90000, rate: 0, promoStart: '2026-03-01', promoEnd: '2027-03-01', promoNote: '0% for 12 months'});
+  // debts
+  const dM = node({parent: 'debt', type: 'debt', name: 'Mortgage', balance: 21000000, rate: 4.1, minimum: 145000});
+  const dC = node({parent: 'debt', type: 'debt', name: 'Car payment', balance: 1420000, rate: 6.9, minimum: 42000});
+  node({parent: 'debt', type: 'debt', name: 'Home equity line', balance: 0, rate: 0, minimum: 0, placeholder: true});
+  const dS = node({parent: 'debt', type: 'debt', name: 'Student loan (Person B)', balance: 2300000, rate: 5.5, minimum: 24000});
+  const dE = node({parent: 'debt', type: 'debt', name: 'Example loan (edit me)', balance: 100000, rate: 0, minimum: 5000});
+  // expense groups and categories (monthly budget, cents)
+  const groups = [
+    ['Housing', [['Home insurance / property tax', 25000]]],
+    ['Utilities', [['Electricity', 18000], ['Water / sewer / trash', 7000], ['Gas / heating', 6000], ['Internet', 7000], ['Phone', 9000]]],
+    ['Transportation', [['Car insurance', 14000], ['Fuel', 22000], ['Car maintenance', 5000]]],
+    ['Food', [['Groceries', 80000], ['Eating out', 15000]]],
+    ['Health', [['Medicine', 6000], ['Doctor / dental', 8000]]],
+    ['Family', [['Kids: clothes and supplies', 10000], ['Kids activities', 6000], ['Tuition', 15000]]],
+    ['Subscriptions', [['Streaming', 4000], ['Apps / software / memberships', 5000], ['Gym membership', 3500]]],
+    ['Everyday', [['Household supplies', 8000], ['Clothing', 6000], ['Gifts', 5000], ['Recreation', 5000], ['Business supplies', 12000], ['Miscellaneous', 10000]]],
+    ['Card costs', [['Interest and fees', 0]]],
+  ];
+  const cat = {};
+  for (const [g, cats] of groups) {
+    const gid = node({parent: 'exp', type: 'group', name: g});
+    for (const [c, b] of cats) cat[c] = node({parent: gid, type: 'category', name: c, budget: b});
+  }
+  // transactions
+  const T = []; let tid = 0;
+  const leafCards = [c1p, c1d, c1t, c2, c3, c4, c5];
+  const ownerOf = id => (id === c4 || id === c5) ? 'B' : 'A';
+  const add = o => { T.push({id: 't' + (++tid), ...o}); };
+  const today = todayISO(), startDay = addDays(today, -400);
+  const merchants = {
+    Groceries: ['Corner Market', 'Big Box Grocery', 'Farm Stand'], Fuel: ['Fuel Stop', 'Gas & Go'], 'Eating out': ['Taco Spot', 'Pizza Place', 'Coffee Bar'],
+    Miscellaneous: ['Online Marketplace', 'Hardware Store'], Medicine: ['Pharmacy'], 'Household supplies': ['Big Box Store'], 'Business supplies': ['Craft Supply Co', 'Wood Supply'],
+    'Apps / software / memberships': ['App Store', 'Software Co'], Clothing: ['Clothing Store'], Recreation: ['Movie Theater', 'Park Pass'], Gifts: ['Gift Shop'],
+    'Kids: clothes and supplies': ['Kids Store'], 'Kids activities': ['Dance Studio', 'Swim Club'],
+  };
+  const charge = (date, c, lo, hi) => {
+    const card = pick(leafCards), m = pick(merchants[c]), amt = Math.round((lo + rnd() * (hi - lo)) * 100);
+    add({date, kind: 'expense', cat: cat[c], card, who: ownerOf(card), amount: amt, merchant: m, where: pick(['In store', 'Online', 'Tap to pay']),
+      detail: {Recorded: 'Receipt app (sample)', 'Read from': pick(['Receipt photo', 'Card statement']), Reward: `${pick([1, 2, 3])}% back`}});
+  };
+  for (let d = startDay; d <= today; d = addDays(d, 1)) {
+    const dt = parse(d), dom = dt.getDate(), dow = dt.getDay();
+    if (dow === 1 || dow === 5) charge(d, 'Groceries', 45, 160);
+    if (dow === 3) charge(d, 'Fuel', 30, 55);
+    if (rnd() < 0.18) charge(d, 'Eating out', 9, 45);
+    if (rnd() < 0.12) charge(d, 'Miscellaneous', 8, 75);
+    if (rnd() < 0.06) charge(d, 'Business supplies', 15, 120);
+    if (rnd() < 0.05) charge(d, 'Household supplies', 10, 60);
+    if (rnd() < 0.04) charge(d, 'Medicine', 5, 40);
+    if (rnd() < 0.03) charge(d, 'Clothing', 15, 70);
+    if (rnd() < 0.03) charge(d, 'Recreation', 10, 50);
+    if (rnd() < 0.025) charge(d, 'Kids: clothes and supplies', 12, 60);
+    if (dom === 3) charge(d, 'Apps / software / memberships', 10, 21);
+    if (dom === 12) add({date: d, kind: 'expense', cat: cat['Streaming'], card: c4, who: 'B', amount: 1799, merchant: 'Streaming Co', where: 'Online', detail: {Recorded: 'Receipt app (sample)', Repeats: 'Monthly'}});
+    if (dom === 14) add({date: d, kind: 'expense', cat: cat['Kids activities'], card: c5, who: 'B', amount: 6500, merchant: 'Dance Studio', where: 'Online', detail: {Recorded: 'Receipt app (sample)'}});
+    // bills paid from the bank
+    const bill = (c, lo, hi, m) => add({date: d, kind: 'expense', cat: cat[c], card: null, who: 'A', amount: Math.round((lo + rnd() * (hi - lo)) * 100), merchant: m, where: 'Bank ••9999', detail: {Recorded: 'Bank import (sample)'}});
+    if (dom === 8) bill('Electricity', 120, 210, 'Power Co');
+    if (dom === 9) bill('Water / sewer / trash', 55, 80, 'City Utilities');
+    if (dom === 10) bill('Internet', 70, 70, 'Internet Co');
+    if (dom === 11) bill('Phone', 90, 90, 'Phone Co');
+    if (dom === 16) bill('Car insurance', 140, 140, 'Insurance Co');
+    if (dom === 18 && dt.getMonth() % 3 === 0) bill('Home insurance / property tax', 600, 750, 'County / insurer');
+    if (dom === 20 && [10, 11, 0, 1, 2].includes(dt.getMonth())) bill('Gas / heating', 40, 110, 'Gas Co');
+    // debt payments
+    if (dom === 1) add({date: d, kind: 'debtpay', debt: dM, amount: 145000, merchant: 'Mortgage servicer', where: 'Bank ••9999', detail: {Recorded: 'Bank import (sample)', Principal: '$720.00', Interest: '$730.00'}});
+    if (dom === 15) add({date: d, kind: 'debtpay', debt: dC, amount: 42000, merchant: 'Auto lender', where: 'Bank ••9999', detail: {Recorded: 'Bank import (sample)'}});
+    if (dom === 20) add({date: d, kind: 'debtpay', debt: dS, amount: 24000, merchant: 'Loan servicer', where: 'Bank ••9999', detail: {Recorded: 'Bank import (sample)'}});
+    if (dom === 22) add({date: d, kind: 'debtpay', debt: dE, amount: 5000, merchant: 'Example lender', where: 'Bank ••9999', detail: {Recorded: 'Sample'}});
+    // card payments (a transfer: not spending, shown under each card)
+    if (dom === 25) for (const c of [c1, c2, c3, c4, c5]) add({date: d, kind: 'cardpay', card: c, who: ownerOf(c), amount: Math.round((80 + rnd() * 400) * 100), merchant: 'Card payment', where: 'Bank ••9999', detail: {Recorded: 'Bank import (sample)'}});
+    if (dom === 27) add({date: d, kind: 'expense', cat: cat['Interest and fees'], card: c1, who: 'A', amount: Math.round((30 + rnd() * 30) * 100), merchant: 'Interest charge', where: 'Card statement', detail: {Recorded: 'Statement (sample)'}});
+    // income
+    if (dow === 5 && Math.round((parse(d) - parse('2026-01-02')) / 864e5) % 14 === 0) add({date: d, kind: 'income', inc: incJob, gross: 260000, amount: 200000, merchant: 'Employer payroll', where: 'Direct deposit', detail: {Recorded: 'Bank import (sample)', 'Taxes withheld': '$420.00', 'Benefits': '$180.00'}});
+    if (rnd() < 0.07) { const g = Math.round((40 + rnd() * 260) * 100); add({date: d, kind: 'income', inc: incB1, gross: g, amount: Math.round(g * 0.92), merchant: pick(['Market sale', 'Online order', 'Custom order']), where: pick(['Cash', 'Card reader']), detail: {Recorded: 'Receipt app (sample)', Fees: '8%'}}); }
+    if (rnd() < 0.008) { const g = Math.round((600 + rnd() * 1400) * 100); add({date: d, kind: 'income', inc: incB2, gross: g, amount: Math.round(g * 0.9), merchant: 'Instrument sale', where: 'Bank transfer', detail: {Recorded: 'Receipt app (sample)', 'Fees and shipping': '10%'}}); }
+    if (dom === 5 && rnd() < 0.4) add({date: d, kind: 'income', inc: incGift, gross: 10000, amount: 10000, merchant: 'Gift from family', where: 'Check', detail: {Recorded: 'Receipt app (sample)'}});
+    if (dom === 28) { const g = Math.round((8 + rnd() * 20) * 100); add({date: d, kind: 'income', inc: incCash, gross: g, amount: g, merchant: 'Card rewards', where: 'Statement credit', detail: {Recorded: 'Statement (sample)'}}); }
+    if (rnd() < 0.01) { const g = Math.round((20 + rnd() * 80) * 100); add({date: d, kind: 'income', inc: incOther, gross: g, amount: g, merchant: 'Sold an item', where: 'Online', detail: {Recorded: 'Receipt app (sample)'}}); }
+    if (rnd() < 0.015) { const c = pick(['Miscellaneous', 'Clothing', 'Household supplies']); const card = pick(leafCards); add({date: d, kind: 'expense', cat: cat[c], card, who: ownerOf(card), amount: -Math.round((10 + rnd() * 40) * 100), merchant: pick(merchants[c]), where: 'Refund', detail: {Recorded: 'Receipt app (sample)', Type: 'Refund'}}); }
+  }
+  // a few recent lines still waiting for approval, with what was unsure
+  const recent = T.filter(t => t.kind === 'expense' && t.card && t.amount > 0 && t.date > addDays(today, -12)).slice(-5);
+  const unsureSets = [['cat'], ['merchant', 'cat'], ['card'], ['amount'], ['cat', 'card']];
+  recent.forEach((t, i) => {
+    t.needs = true;
+    t.unsure = unsureSets[i % unsureSets.length];
+    t.reading = {merchant: 'Read as "' + t.merchant + '" from a faded receipt', cat: 'Guessed the category from the store name', card: 'Could not tell which card number was used', amount: 'The total was hard to read'};
+    t.items = [['Item', Math.round(t.amount * 0.6)], ['Item', Math.round(t.amount * 0.3)], ['Tax', t.amount - Math.round(t.amount * 0.6) - Math.round(t.amount * 0.3)]];
+  });
+  // repeating rows. Most bills above already have real lines, so nothing is added twice;
+  // Tuition and the gym have none, so the page adds them itself. The gym is paused.
+  const rep = (id, every, dollars, anchor, pauses) => { N[id].rec = {every, amount: dollars * 100, anchor, from: startDay, pauses: pauses || [], skip: []}; };
+  const y = today.slice(0, 4), lastY = String(y - 1), firstOf = today.slice(0, 8) + '01';
+  rep(cat['Electricity'], 'monthly', 165, `${y}-01-08`); rep(cat['Water / sewer / trash'], 'monthly', 68, `${y}-01-09`);
+  rep(cat['Internet'], 'monthly', 70, `${y}-01-10`); rep(cat['Phone'], 'monthly', 90, `${y}-01-11`);
+  rep(cat['Gas / heating'], 'monthly', 75, `${y}-01-20`, [{from: `${lastY}-04-01`, to: `${lastY}-11-01`}, {from: `${y}-04-01`, to: `${y}-11-01`}]);
+  rep(cat['Home insurance / property tax'], 'quarterly', 675, `${y}-01-18`); rep(cat['Car insurance'], 'monthly', 140, `${y}-01-16`);
+  rep(cat['Tuition'], 'monthly', 150, `${y}-01-05`);
+  rep(cat['Gym membership'], 'monthly', 35, `${y}-01-02`, [{from: addDays(firstOf, -40), to: null}]);
+  rep(dM, 'monthly', 1450, `${y}-01-01`); rep(dC, 'monthly', 420, `${y}-01-15`); rep(dS, 'monthly', 240, `${y}-01-20`);
+  rep(c1, 'monthly', 200, `${y}-01-25`);
+  rep(incJob, 'biweekly', 2000, '2026-01-02');
+  return {
+    version: 2, sample: true,
+    household: {title: 'Family budget', filing: 'joint', home: '', members: [{key: 'A', kind: 'adult'}, {key: 'B', kind: 'adult'}, {key: 'C', kind: 'child'}], fields: [{id: 'f1', label: 'Moved in', value: 'June 2021 (sample)'}], changes: [], open: false, done: false},
+    settings: {theme: 'light', selector: 'tabs', period: 'month', anchor: todayISO(), people: {A: 'Person A', B: 'Person B', C: 'Child 1'}},
+    order: ['inc', 'cc', 'debt', 'exp'],
+    nodes: N, tx: T,
+  };
+}
+
+/* ============================================================
+   View tree: every number is computed here, from the lines up
+   ============================================================ */
+function personName(p) { return S.settings.people[p] || ('Person ' + p); }
+function nodeLabel(n) {
+  if (n.type === 'holder') return `${personName(n.person)}'s cards${isMember(n.person) ? '' : ' (no longer in household)'}`;
+  return n.name;
+}
+function txRow(t, prefix) {
+  const kids = [];
+  const info = (k, v) => kids.push({key: `${prefix}${t.id}:${k}`, label: k, value: v, info: true, children: []});
+  info('Date', parse(t.date).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}));
+  if (t.where) info('Where / how', t.where);
+  if (t.card) { const c = S.nodes[t.card]; if (c) info('Card used', `${c.name}${c.last4 ? ' ••' + c.last4 : ''}`); }
+  if (t.cat && S.nodes[t.cat]) info('Category', S.nodes[t.cat].name);
+  if (t.kind === 'income') { info('Gross', fmt(t.gross ?? t.amount)); info('Net', fmt(t.amount)); }
+  if (t.who) info('Who', personName(t.who));
+  for (const [k, v] of Object.entries(t.detail || {})) info(k, v);
+  if (t.kind === 'cardpay') info('Counted in the surplus', 'No, a transfer');
+  if (t.auto) info('Added by', t.auto.edited ? 'Repeating row, then edited by you' : 'Repeating row. Edit it if the real bill was different.');
+  if (t.needs) info('Status', 'Still needs approval');
+  if (t.gone === 'now') info('Not in the tracker any more', 'You changed it, so it stays. Delete it, or Edit and Save to keep it.');
+  return {key: prefix + t.id, tx: t, label: t.merchant, amt: t.kind === 'cardpay' ? -t.amount : t.amount, children: kids, needs: t.needs ? 1 : 0, countInTotal: t.kind !== 'cardpay'};
+}
+function sumKids(v) {
+  v.amt = 0; v.needs = v.needs || 0;
+  for (const k of v.children) { if (k.info || k.countInTotal === false) continue; v.amt += k.amt; }
+  for (const k of v.children) v.needs += (k.info ? 0 : (k.needsTotal ?? k.needs ?? 0));
+  v.needsTotal = v.needs;
+  return v;
+}
+function buildView() {
+  const r = range();
+  const txs = S.tx.filter(t => inRange(t.date, r));
+  const byDateDesc = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
+  ROWMAP = new Map();
+  const reg = v => { ROWMAP.set(v.key, v); v.children.forEach(reg); return v; };
+
+  const mk = (id, children, extra = {}) => ({key: 'n:' + id, nodeId: id, label: nodeLabel(S.nodes[id]), children, ...extra});
+  const sections = {};
+  // INCOME
+  sections.inc = sumKids(mk('inc', S.nodes.inc.children.map(id => {
+    const mine = txs.filter(t => t.kind === 'income' && t.inc === id).sort(byDateDesc);
+    const gross = mine.reduce((a, t) => a + (t.gross ?? t.amount), 0), net = mine.reduce((a, t) => a + t.amount, 0);
+    const kids = [
+      {key: `i:${id}:gross`, label: 'Gross', value: fmt(gross), info: true, children: []},
+      {key: `i:${id}:fees`, label: 'Taxes and fees', value: fmt(net - gross), info: true, children: []},
+      {key: `i:${id}:net`, label: 'Net', value: fmt(net), info: true, children: []},
+      ...mine.map(t => txRow(t, 'inc:')),
+    ];
+    return sumKids(mk(id, kids, {sub: 'net', recInfo: recText(S.nodes[id])}));
+  }), {sub: 'net', head: true}));
+  // CREDIT CARDS
+  const cardRow = id => {
+    const n = S.nodes[id];
+    let kids;
+    const direct = txs.filter(t => t.kind === 'expense' && t.card === id).sort(byDateDesc).map(t => txRow(t, 'cc:'));
+    // payments are listed so they can be opened, and never counted
+    const pays = txs.filter(t => t.kind === 'cardpay' && t.card === id).sort(byDateDesc).map(t => txRow(t, 'pay:'));
+    if (n.children.length) kids = [...n.children.map(cardRow), ...direct, ...pays];
+    else kids = [...direct, ...pays];
+    const v = sumKids(mk(id, kids, {last4: n.last4, recInfo: n.type === 'card' ? recText(n) : ''}));
+    if (n.type === 'card') {
+      const paid = txs.filter(t => t.kind === 'cardpay' && t.card === id).reduce((a, t) => a + t.amount, 0);
+      const extra = [];
+      if (n.balance != null) extra.push({key: `c:${id}:bal`, label: 'Balance', value: fmt(n.balance) + (n.limit ? ` of ${fmt(n.limit, {whole: true})}` : ''), info: true, children: []});
+      if (paid) extra.push({key: `c:${id}:paid`, label: 'Paid this period', value: fmt(paid), info: true, children: []});
+      if (n.rate != null) extra.push({key: `c:${id}:rate`, label: 'Rate', value: n.rate + '%' + (n.promoNote ? ` · ${n.promoNote}` : ''), info: true, children: []});
+      v.children = [...extra, ...v.children];
+      if (n.promoEnd) v.promo = promoState(n);
+    }
+    return v;
+  };
+  sections.cc = sumKids(mk('cc', S.nodes.cc.children.map(h => sumKids(mk(h, S.nodes[h].children.map(cardRow)))), {sub: 'charged', head: true}));
+  // DEBT
+  sections.debt = sumKids(mk('debt', S.nodes.debt.children.map(id => {
+    const n = S.nodes[id];
+    const kids = [];
+    if (n.placeholder && !n.balance) kids.push({key: `d:${id}:none`, label: 'None yet. Long-press to edit when there is one.', value: '', info: true, children: []});
+    else {
+      kids.push({key: `d:${id}:bal`, label: 'Balance', value: fmt(n.balance || 0), info: true, children: []});
+      kids.push({key: `d:${id}:rate`, label: 'Rate', value: (n.rate || 0) + '%', info: true, children: []});
+      if (n.minimum) kids.push({key: `d:${id}:min`, label: 'Payment per month', value: fmt(n.minimum), info: true, children: []});
+      if (n.promoEnd) kids.push({key: `d:${id}:promo`, label: 'Promo ends', value: shortDate(n.promoEnd) + ', ' + n.promoEnd.slice(0, 4), info: true, children: []});
+    }
+    kids.push(...txs.filter(t => t.kind === 'debtpay' && t.debt === id).sort(byDateDesc).map(t => txRow(t, 'debt:')));
+    const v = sumKids(mk(id, kids, {recInfo: recText(n)}));
+    if (n.promoEnd) v.promo = promoState(n);
+    return v;
+  }), {sub: 'paid', head: true}));
+  // EXPENSES
+  const f = budgetFactor(r);
+  sections.exp = sumKids(mk('exp', S.nodes.exp.children.map(g => {
+    const gv = sumKids(mk(g, S.nodes[g].children.map(c => {
+      const n = S.nodes[c];
+      const v = sumKids(mk(c, txs.filter(t => t.kind === 'expense' && t.cat === c).sort(byDateDesc).map(t => txRow(t, 'exp:'))));
+      v.budget = Math.round((n.budget || 0) * f * activeShare(n.rec, r));
+      v.recInfo = recText(n);
+      if (v.budget) v.sub = `of ${fmt(v.budget, {whole: true})}`;
+      return v;
+    })));
+    gv.budget = gv.children.reduce((a, k) => a + (k.budget || 0), 0);
+    return gv;
+  }), {head: true}));
+  sections.exp.budget = sections.exp.children.reduce((a, k) => a + (k.budget || 0), 0);
+
+  // Card charges are counted once (in Expenses). Card payments are transfers. Surplus = income - expenses - loan payments.
+  const surplus = sections.inc.amt - sections.exp.amt - sections.debt.amt;
+  const cards = Object.values(S.nodes).filter(n => n.type === 'card');
+  const lim = cards.reduce((a, n) => a + (n.limit || 0), 0), bal = cards.reduce((a, n) => a + (n.balance || 0), 0);
+  VIEW = {r, sections, surplus, cardRoom: lim ? 1 - bal / lim : null, bal, lim, txs};
+  for (const k of S.order) reg(sections[k]);
+  return VIEW;
+}
+function promoState(n) {
+  const s = parse(n.promoStart || n.promoEnd), e = parse(n.promoEnd), t = parse(todayISO());
+  const total = Math.max(1, e - s), used = Math.min(1, Math.max(0, (t - s) / total));
+  const monthsLeft = Math.max(0, (e.getFullYear() - t.getFullYear()) * 12 + e.getMonth() - t.getMonth());
+  return {left: 1 - used, label: used >= 1 ? `Promo ended ${shortDate(n.promoEnd)}, ${n.promoEnd.slice(0, 4)}` : `0% ends ${MON[e.getMonth()]} ${e.getFullYear()} · about ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} left`};
+}
+
+/* ============================================================
+   Self-check: every total must equal the sum of its lines
+   ============================================================ */
+function selfCheck() {
+  let checked = 0; const bad = [];
+  const walk = v => {
+    if (!v.info && v.children.length && !v.tx) {
+      const s = v.children.reduce((a, k) => a + (k.info || k.countInTotal === false ? 0 : k.amt), 0);
+      checked++; if (s !== v.amt) bad.push(v.label);
+    }
+    v.children.forEach(walk);
+  };
+  for (const k of S.order) walk(VIEW.sections[k]);
+  const sec = VIEW.sections;
+  checked++; if (VIEW.surplus !== sec.inc.amt - sec.exp.amt - sec.debt.amt) bad.push('Surplus');
+  // the same card charges must add up the same way in both places
+  const ccSum = VIEW.txs.filter(t => t.kind === 'expense' && t.card && S.nodes[t.card]).reduce((a, t) => a + t.amount, 0);
+  checked++; if (ccSum !== sec.cc.amt) bad.push('Credit cards vs lines');
+  // repeating rows: no line inside a pause, and never two for the same due date
+  const seen = new Set();
+  for (const t of S.tx) if (t.auto) {
+    const n = S.nodes[t[ROWFIELD[t.kind]]], k = (n && n.id) + '|' + t.auto.due;
+    if (seen.has(k)) bad.push('Repeated twice: ' + t.merchant); seen.add(k);
+    if (n && n.rec && !t.auto.edited && isPausedOn(n.rec, t.auto.due)) bad.push('Paused but counted: ' + t.merchant);
+  }
+  checked++;
+  checked++; if (new Set(S.tx.map(t => t.id)).size !== S.tx.length) bad.push('The same line twice');
+  return {checked, bad};
+}
+
+/* ============================================================
+   Render
+   ============================================================ */
+const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+function gaugeSVG(p, id) {
+  const cs = getComputedStyle(document.body);
+  const bad = cs.getPropertyValue('--bad'), mid = cs.getPropertyValue('--mid'), good = cs.getPropertyValue('--good'), ink = cs.getPropertyValue('--ink');
+  const q = Math.min(1, Math.max(0, p ?? 0)), a = Math.PI * (1 - q), cx = 60, cy = 58, r = 46;
+  const x = cx + r * Math.cos(a), y = cy - r * Math.sin(a);
+  return `<svg viewBox="0 0 120 66" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${bad}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${good}"/></linearGradient></defs>
+  <path d="M14 58 A46 46 0 0 1 106 58" fill="none" stroke="url(#${id})" stroke-width="10" stroke-linecap="round"/>
+  <line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${ink}" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="${ink}"/></svg>`;
+}
+function gauges() {
+  const s = VIEW.sections, b = s.exp.budget;
+  const budgetLeft = b ? 1 - s.exp.amt / b : null;
+  const saved = s.inc.amt > 0 ? VIEW.surplus / s.inc.amt : null;
+  const pct = v => v == null ? '–' : Math.round(v * 100) + '%';
+  return [
+    {id: 'budget', p: budgetLeft, v: pct(budgetLeft), t: 'Budget left'},
+    {id: 'saved', p: saved, v: pct(saved), t: 'Kept of income'},
+    {id: 'room', p: VIEW.cardRoom, v: pct(VIEW.cardRoom), t: 'Card room left'},
+  ];
+}
+function rowHTML(v, depth, parentKey) {
+  const isOpen = OPEN.has(v.key);
+  const hasKids = v.children.length > 0;
+  const pad = 2 + depth * 16;
+  if (v.info) return `<div class="row info" style="padding-left:${pad + 42}px" data-key="${esc(v.key)}"><span class="nm">${esc(v.label)}</span><span class="amt">${esc(v.value)}</span></div>`;
+  const allOpen = hasKids && allDescOpen(v);
+  let name = esc(v.label);
+  if (v.last4) name += ` <span class="sub">••${esc(v.last4)}</span>`;
+  else if (v.sub) name += ` <span class="sub">${esc(v.sub)}</span>`;
+  let pre = '';
+  if (v.tx) pre = `<span class="date">${shortDate(v.tx.date)}</span>`;
+  let needs = '';
+  if (v.tx && v.tx.needs) needs = `<span class="dot"></span>`;
+  const needLabel = v.tx && v.tx.needs ? ` <span class="need">still needs approval</span>` : (!v.tx && v.needsTotal ? ` <span class="need"><span class="dot"></span>${v.needsTotal}</span>` : '');
+  if (v.tx && v.tx.kind === 'cardpay') name += ' <span class="sub">transfer, not counted</span>';
+  if (v.tx && v.tx.gone === 'now') name += ' <span class="goneflag">not in the tracker any more</span>';
+  const amtTxt = fmt(v.amt);
+  let h = `<div class="row ${depth === 0 ? 'head' : ''} ${v.tx ? 'tx' : ''} ${v.tx && v.tx.kind === 'cardpay' ? 'xfer' : ''} ${isOpen ? 'open' : ''}" style="padding-left:${pad}px" data-key="${esc(v.key)}" data-parent="${esc(parentKey || '')}">
+    <button class="tg ${hasKids ? '' : 'blank'}" data-all="${esc(v.key)}" aria-label="${allOpen ? 'Collapse all' : 'Expand all'}">${allOpen ? '&minus;' : '+'}</button>
+    <span class="chev">${hasKids ? (isOpen ? '&#9662;' : '&#9656;') : ''}</span>${pre}
+    <span class="nm ${v.recInfo ? 'two' : ''}"><span class="l1">${needs}${v.tx && v.tx.auto ? '<span class="autoi" title="Added by a repeating row">' + REPEAT + '</span>' : ''}${name}${needLabel}</span>${v.recInfo ? `<span class="l2">${esc(v.recInfo)}</span>` : ''}</span>${repeatButtons(v)}<span class="amt">${amtTxt}</span></div>`;
+  if (v.promo) h += `<div style="padding-left:${pad + 42}px"><div class="promo"><span class="gr" style="width:${(v.promo.left * 100).toFixed(1)}%"></span><span class="rd" style="flex:1"></span></div><div class="promo-l">${esc(v.promo.label)}</div></div>`;
+  if (isOpen && hasKids) {
+    if (v.tx) h += v.children.map(k => rowHTML(k, depth + 1, v.key)).join('');
+    else h += v.children.map(k => rowHTML(k, depth + 1, v.key)).join('') || '';
+  }
+  if (isOpen && !hasKids && !v.tx) h += `<div class="empty" style="padding-left:${pad + 42}px">Nothing in this period.</div>`;
+  return h;
+}
+// expand-all opens every group, card and sub-card, but not each line's detail
+function allDescOpen(v) {
+  if (!v.children.length || v.info || v.tx) return true;
+  if (!OPEN.has(v.key)) return false;
+  return v.children.every(allDescOpen);
+}
+function setDesc(v, open) {
+  if (v.info || !v.children.length) return;
+  if (v.tx) { if (!open) OPEN.delete(v.key); return; }
+  if (open) OPEN.add(v.key); else OPEN.delete(v.key);
+  v.children.forEach(k => setDesc(k, open));
+}
+function render(opts = {}) {
+  if (!S) return paintSync();
+  if (settleRecurring()) save();
+  document.title = S.household.title || 'Family budget';
+  document.body.dataset.theme = S.settings.theme;
+  buildView();
+  const r = VIEW.r, sp = VIEW.surplus;
+  const per = ['all', 'year', 'month', 'week', 'day'];
+  const selCls = S.settings.selector === 'buttons' ? 'btns' : 'seg';
+  const chk = selfCheck();
+  const g = gauges();
+  $('#app').innerHTML = `
+  <div class="top"><span>${esc(S.household.title || 'Family budget')} ${S.sample ? '<span class="sample">sample data</span>' : ''}</span><button class="iconbtn" id="gear" aria-label="Settings">${GEAR}</button></div>
+  ${householdHTML()}
+  ${peopleHTML()}
+  <div class="${selCls}" role="tablist">${per.map(p => `<button data-period="${p}" class="${S.settings.period === p ? 'on' : ''}">${p[0].toUpperCase() + p.slice(1)}</button>`).join('')}</div>
+  <div class="when"><button data-shift="-1" aria-label="Earlier">&#8249;</button><span class="lbl" id="today">${esc(r.label)}</span><button data-shift="1" aria-label="Later">&#8250;</button></div>
+  <button class="big" id="surplus"><div class="lab ${sp >= 0 ? 'pos' : 'negc'}">${sp >= 0 ? 'SURPLUS' : 'DEFICIT'}</div><div class="num ${sp >= 0 ? 'pos' : 'negc'}">${fmt(Math.abs(sp), {whole: true})}</div><div class="tap">tap to see each day</div></button>
+  <div class="gauges">${g.map(x => `<button class="g" data-gauge="${x.id}">${gaugeSVG(x.p, 'gg' + x.id)}<div class="v">${x.v}</div><div class="t">${x.t}</div></button>`).join('')}</div>
+  ${S.order.map(k => `<div class="sec" data-sec="${k}"><div class="rows">${rowHTML(VIEW.sections[k], 0, '')}</div></div>`).join('')}
+  <div class="foot">${chk.bad.length ? `<span class="warn">Math check failed: ${esc(chk.bad.join(', '))}</span>` : `Math check OK (${chk.checked} totals)`} · ${S.sample ? 'Sample data' : 'Your data'} · Theme: ${themeName(S.settings.theme)}<br>Family budget kit version 2.2${SAVES ? '' : ' · Preview only: nothing you type here is saved'}</div>`;
+  paintSync();
+  if (opts.scrollY != null) window.scrollTo(0, opts.scrollY);
+  if (opts.flash) { const el = document.querySelector(`.row[data-key="${CSS.escape(opts.flash)}"]`); if (el) { el.classList.add('flash'); if (opts.scrollY == null) el.scrollIntoView({block: 'center'}); } }
+}
+const THEMES = [['light', 'Light', ['#fbfaf7', '#b9dcc6', '#c9c3ec', '#f3dfa8']], ['dark', 'Dark', ['#17161b', '#5f8f73', '#7d74b8', '#b8a061']], ['meadow', 'Pastel Meadow', ['#f4f8f1', '#a9d8b8', '#bcd3f0', '#f5c2cf']], ['dusk', 'Pastel Dusk', ['#f6f1f7', '#bfe3dc', '#c5c0f0', '#f3bfd6']]];
+const themeName = id => (THEMES.find(t => t[0] === id) || THEMES[0])[1];
+
+/* ============================================================
+   Interaction: tap, expand-all, press-and-hold menu, drag
+   ============================================================ */
+let press = null, suppressClick = false, dragState = null;
+document.addEventListener('click', e => {
+  if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+  const t = e.target;
+  if (t.closest('.menu') || t.closest('.sheet') || t.closest('.toast') || t.closest('.scrim')) return;
+  if (t.closest('.hh,.setup')) { householdClick(t); return; }
+  if (t.closest('.ppl')) { peopleClick(t); return; }
+  const rb = t.closest('[data-rec]'); if (rb) { repeatMenu(rb.dataset.rec, rb); return; }
+  const pb = t.closest('[data-pause]'); if (pb) { pauseTap(pb.dataset.pause); return; }
+  const per = t.closest('[data-period]'); if (per) { S.settings.period = per.dataset.period; save(); render(); return; }
+  const sh = t.closest('[data-shift]'); if (sh) { shiftPeriod(Number(sh.dataset.shift)); return; }
+  if (t.closest('#today')) { S.settings.anchor = todayISO(); save(); render(); return; }
+  if (t.closest('#gear')) { openSettings(); return; }
+  if (t.closest('#surplus')) { openSurplus(); return; }
+  const g = t.closest('[data-gauge]'); if (g) { openGauge(g.dataset.gauge); return; }
+  const all = t.closest('[data-all]');
+  if (all) { const v = ROWMAP.get(all.dataset.all); if (v && v.children.length) { setDesc(v, !allDescOpen(v)); saveOpen(); render({scrollY: window.scrollY}); } return; }
+  const row = t.closest('.row');
+  if (row && !row.classList.contains('info')) {
+    const v = ROWMAP.get(row.dataset.key); if (!v) return;
+    if (v.tx && v.tx.needs) { openApproval(v.tx.id, v.key); return; }
+    if (!v.children.length && v.tx) return;
+    if (OPEN.has(v.key)) OPEN.delete(v.key); else OPEN.add(v.key);
+    saveOpen(); render({scrollY: window.scrollY});
+  }
+}, true);
+document.addEventListener('pointerdown', e => {
+  suppressClick = false;
+  if (dragState) { startDrag(e); return; }
+  const row = e.target.closest('.row');
+  if (!row || row.classList.contains('info') || e.target.closest('[data-all],[data-rec],[data-pause]') || e.target.closest('.sheet')) return;
+  press = {x: e.clientX, y: e.clientY, row, timer: setTimeout(() => { press = null; suppressClick = true; showMenu(row, e.clientX, e.clientY); }, 550)};
+});
+document.addEventListener('pointermove', e => {
+  if (press && (Math.abs(e.clientX - press.x) > 8 || Math.abs(e.clientY - press.y) > 8)) { clearTimeout(press.timer); press = null; }
+  if (dragState && dragState.active) moveDrag(e);
+});
+document.addEventListener('pointerup', e => { if (press) { clearTimeout(press.timer); press = null; } if (dragState && dragState.active) endDrag(e); });
+document.addEventListener('pointercancel', () => { if (press) { clearTimeout(press.timer); press = null; } });
+document.addEventListener('contextmenu', e => { const row = e.target.closest('.row'); if (row && !row.classList.contains('info') && !e.target.closest('.sheet')) { e.preventDefault(); showMenu(row, e.clientX, e.clientY); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); cancelDrag(); } if ((e.metaKey || e.ctrlKey) && e.key === 'z') undo(); });
+
+function closeAll() { document.querySelectorAll('.menu,.scrim,.sheet').forEach(x => x.remove()); document.body.style.overflow = ''; if (location.hash.startsWith('#approve/')) setAddress(null, '', location.pathname + location.search); }
+function scrim(onClose) { const s = document.createElement('div'); s.className = 'scrim'; s.addEventListener('click', () => { closeAll(); onClose && onClose(); }); document.body.appendChild(s); return s; }
+
+// which rows are what
+const nodeOf = v => v && v.nodeId ? S.nodes[v.nodeId] : null;
+const CHILD_TYPE = {section: {inc: 'income', debt: 'debt', exp: 'group'}, holder: 'card', card: 'subcard', group: 'category'};
+function childTypeFor(n) { if (!n) return null; if (n.type === 'section') return CHILD_TYPE.section[n.id] || null; return CHILD_TYPE[n.type] || null; }
+function siblingsOf(n) { return n.type === 'section' ? S.order : S.nodes[n.parent].children; }
+
+function showMenu(row, x, y) {
+  closeAll();
+  const v = ROWMAP.get(row.dataset.key); if (!v) return;
+  row.classList.add('lifted');
+  const n = nodeOf(v), t = v.tx;
+  const items = [];
+  if (n) {
+    const sib = siblingsOf(n), i = sib.indexOf(n.id);
+    items.push(['Move up', () => moveNode(n, -1), i <= 0]);
+    items.push(['Move down', () => moveNode(n, 1), i >= sib.length - 1]);
+    items.push(['Drag', () => armDrag(row, v), sib.length < 2]);
+    const ct = childTypeFor(n);
+    if (ct) items.push([`Add ${({income: 'income line', card: 'card', subcard: 'card number', debt: 'debt', group: 'group', category: 'category'})[ct]}`, () => addChild(n, ct)]);
+    if (ROWKIND[n.type]) items.push(['Repeat and pause…', () => editSchedule(n)]);
+    if (n.type !== 'section') items.push(['Edit', () => editNode(n)]);
+    items.push(['Delete', () => confirmDelete(v), n.type === 'section' || n.type === 'holder', 'danger']);
+  } else if (t) {
+    if (t.needs) items.push(['Review and approve', () => openApproval(t.id, v.key)]);
+    items.push(['Move to…', () => moveTx(t, v.key)]);
+    items.push(['Drag', null, true]);
+    items.push(['Edit', () => openApproval(t.id, v.key, true)]);
+    items.push(['Delete', () => confirmDelete(v), false, 'danger']);
+  } else return;
+  popMenu(items, x, y, () => row.classList.remove('lifted'));
+}
+function popMenu(items, x, y, onClose) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const m = document.createElement('div'); m.className = 'menu';
+  for (const [label, fn, disabled, cls] of items) {
+    const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.disabled = !!disabled;
+    b.addEventListener('click', ev => { ev.stopPropagation(); closeAll(); onClose && onClose(); fn && fn(); });
+    m.appendChild(b);
+  }
+  scrim(onClose);
+  document.body.appendChild(m);
+  const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
+}
+function moveNode(n, dir) {
+  const sib = siblingsOf(n), i = sib.indexOf(n.id), j = i + dir;
+  if (j < 0 || j >= sib.length) return;
+  snapshot(); [sib[i], sib[j]] = [sib[j], sib[i]]; save();
+  render({scrollY: window.scrollY, flash: 'n:' + n.id});
+  toast(`Moved ${dir < 0 ? 'up' : 'down'}`, true);
+}
+// Drag: choose Drag, then press the row and slide it among its siblings
+function armDrag(row, v) {
+  dragState = {key: v.key, nodeId: v.nodeId, active: false};
+  const el = document.querySelector(`.row[data-key="${CSS.escape(v.key)}"]`); if (el) el.classList.add('lifted');
+  toast('Now press and slide the row to its new place');
+}
+function startDrag(e) {
+  const row = e.target.closest('.row');
+  if (!row || row.dataset.key !== dragState.key) { cancelDrag(); return; }
+  e.preventDefault();
+  const n = S.nodes[dragState.nodeId];
+  const sibKeys = siblingsOf(n).map(id => 'n:' + id);
+  const els = sibKeys.map(k => document.querySelector(`.row[data-key="${CSS.escape(k)}"]`)).filter(Boolean);
+  dragState = {...dragState, active: true, row, els, sibKeys, startY: e.clientY, target: siblingsOf(n).indexOf(n.id)};
+  row.classList.add('dragging'); row.style.touchAction = 'none';
+  try { row.setPointerCapture(e.pointerId); } catch (_) {}
+}
+function moveDrag(e) {
+  const d = dragState; d.row.style.transform = `translateY(${e.clientY - d.startY}px)`;
+  let target = d.els.length;
+  for (let i = 0; i < d.els.length; i++) { const r = d.els[i].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { target = i; break; } }
+  d.target = target;
+  d.els.forEach((el, i) => el.style.boxShadow = i === target && el !== d.row ? 'inset 0 3px 0 var(--ink)' : '');
+}
+function endDrag() {
+  const d = dragState; dragState = null;
+  const n = S.nodes[d.nodeId], sib = siblingsOf(n), from = sib.indexOf(n.id);
+  let to = d.target > from ? d.target - 1 : d.target; // dropped just above row `target`
+  suppressClick = true;
+  if (to !== from) { snapshot(); sib.splice(from, 1); sib.splice(to, 0, n.id); save(); toast('Moved', true); }
+  render({scrollY: window.scrollY, flash: d.key});
+}
+function cancelDrag() { if (dragState) { dragState = null; render({scrollY: window.scrollY}); } }
+
+function addChild(n, type) {
+  snapshot();
+  const id = newId('n');
+  const defaults = {income: {name: 'New income line'}, card: {name: 'New card', last4: '', limit: 0, balance: 0, rate: 0}, subcard: {name: 'New card number', last4: ''}, debt: {name: 'New debt', balance: 0, rate: 0, minimum: 0}, group: {name: 'New group'}, category: {name: 'New category', budget: 0}};
+  S.nodes[id] = {id, parent: n.id, type, children: [], ...defaults[type]};
+  if (type === 'subcard' && !n.children.length) {
+    // the card's existing lines move to its first number, so nothing is lost
+    S.tx.forEach(t => { if (t.card === n.id && t.kind === 'expense') t.card = id; });
+  }
+  n.children.push(id);
+  OPEN.add('n:' + n.id); saveOpen(); save(); render({scrollY: window.scrollY, flash: 'n:' + id});
+  editNode(S.nodes[id]);
+}
+function descendants(id) { const out = [id]; for (const c of S.nodes[id].children) out.push(...descendants(c)); return out; }
+function confirmDelete(v, after) {
+  const n = nodeOf(v), t = v.tx;
+  let msg, run;
+  if (t) { msg = `Delete this line? ${t.merchant}, ${fmt(t.amount)}, ${shortDate(t.date)}.`; run = () => { detachAuto(t); S.tx = S.tx.filter(x => x.id !== t.id); }; }
+  else {
+    const ids = new Set(descendants(n.id));
+    const lines = S.tx.filter(x => ids.has(x.card) || ids.has(x.cat) || ids.has(x.inc) || ids.has(x.debt));
+    msg = `Delete "${nodeLabel(n)}"${ids.size > 1 ? ` and the ${ids.size - 1} rows inside it` : ''}${lines.length ? `, with its ${lines.length} lines` : ''}?`;
+    run = () => {
+      S.tx = S.tx.filter(x => !lines.includes(x));
+      const sib = siblingsOf(n); sib.splice(sib.indexOf(n.id), 1);
+      ids.forEach(id => delete S.nodes[id]);
+    };
+  }
+  sheet('Delete?', `<p>${esc(msg)}</p><p class="small">You can undo right after.</p><div class="actions"><button id="no">Keep it</button><button class="danger" id="yes">Delete</button></div>`, el => {
+    $('#no', el).onclick = after || closeAll;
+    $('#yes', el).onclick = () => { snapshot(); run(); save(); closeAll(); render({scrollY: window.scrollY}); if (after) after(); toast('Deleted', true); };
+  });
+}
+function moveTx(t, key) {
+  let opts, field;
+  if (t.kind === 'expense') { field = key.startsWith('cc:') ? 'card' : 'cat'; }
+  else if (t.kind === 'income') field = 'inc'; else if (t.kind === 'debtpay') field = 'debt'; else field = 'card';
+  opts = t.kind === 'cardpay' ? Object.values(S.nodes).filter(n => n.type === 'card').map(n => [n.id, nodeLabel(n)]) : leafOptions(field);
+  sheet('Move to', `<div class="list">${opts.map(([id, label]) => `<button data-to="${esc(id)}"><span>${esc(label)}</span><span>${t[field] === id ? '✓' : ''}</span></button>`).join('')}</div>`, el => {
+    el.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { snapshot(); if (field !== 'card' && b.dataset.to !== t[field]) detachAuto(t); t[field] = b.dataset.to; save(); closeAll(); render({scrollY: window.scrollY}); toast('Moved', true); });
+  });
+}
+function leafOptions(field) {
+  const out = [];
+  const walk = (id, path) => { const n = S.nodes[id]; const label = path ? path + ' › ' + nodeLabel(n) : nodeLabel(n); if (!n.children.length) out.push([id, label]); n.children.forEach(c => walk(c, n.type === 'section' ? '' : label)); };
+  const root = {card: 'cc', cat: 'exp', inc: 'inc', debt: 'debt'}[field];
+  walk(root, '');
+  return out.filter(([id]) => id !== root).map(([id, label]) => [id, label + (S.nodes[id].last4 ? ' ••' + S.nodes[id].last4 : '')]);
+}
+
+/* ============================================================
+   Sheets: edit, approval, surplus by day, gauges, settings
+   ============================================================ */
+function sheet(title, html, wire) {
+  closeAll(); scrim();
+  const el = document.createElement('div'); el.className = 'sheet';
+  el.innerHTML = `<div class="in"><h2><span>${esc(title)}</span><button class="close">Close</button></h2>${html}</div>`;
+  document.body.appendChild(el); document.body.style.overflow = 'hidden';
+  $('.close', el).onclick = closeAll;
+  wire && wire(el);
+  return el;
+}
+const F = (label, name, value, type = 'text', extra = '') => `<label class="field"><span>${esc(label)}</span><input name="${name}" type="${type}" value="${esc(value ?? '')}" ${extra}></label>`;
+function editNode(n, after) {
+  const fields = [];
+  if (n.type === 'holder') fields.push(F('Name', 'pname', personName(n.person)));
+  else fields.push(F('Name', 'name', n.name));
+  if (n.type === 'card' || n.type === 'subcard') fields.push(F('Last 4 digits only', 'last4', n.last4, 'text', 'inputmode="numeric" autocomplete="off"'));
+  if (n.type === 'card') fields.push(F('Credit limit', 'limit', n.limit ? n.limit / 100 : '', 'number', 'step="0.01"'), F('Balance now', 'balance', n.balance ? n.balance / 100 : '', 'number', 'step="0.01"'), F('Interest rate (APR %)', 'rate', n.rate, 'number', 'step="0.01"'));
+  if (n.type === 'card' || n.type === 'debt') fields.push(F('0% promo starts', 'promoStart', n.promoStart, 'date'), F('0% promo ends', 'promoEnd', n.promoEnd, 'date'), F('Promo note', 'promoNote', n.promoNote));
+  if (n.type === 'debt') fields.push(F('Balance', 'balance', n.balance ? n.balance / 100 : '', 'number', 'step="0.01"'), F('Interest rate (APR %)', 'rate', n.rate, 'number', 'step="0.01"'), F('Payment per month', 'minimum', n.minimum ? n.minimum / 100 : '', 'number', 'step="0.01"'));
+  if (n.type === 'category') fields.push(F('Monthly budget', 'budget', n.budget ? n.budget / 100 : '', 'number', 'step="0.01"'));
+  sheet('Edit', `<form id="ef">${fields.join('')}<p class="small" id="msg">Never type a full card or account number. Last 4 only.</p><div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary" type="submit">Save</button></div></form>`, el => {
+    $('#cancel', el).onclick = after || closeAll;
+    $('#ef', el).onsubmit = ev => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target), g = k => fd.has(k) ? String(fd.get(k)).trim() : undefined;
+      let l4 = g('last4');
+      if (l4 !== undefined) { const digits = l4.replace(/\D/g, ''); if (digits.length > 4) { l4 = digits.slice(-4); toast('Kept only the last 4 digits'); } else l4 = digits; if (l4 && l4.length !== 4) { $('#msg', el).textContent = 'Last 4 must be exactly 4 digits, or blank.'; $('#msg', el).className = 'warn'; return; } }
+      snapshot();
+      if (n.type === 'holder') setPersonName(n.person, g('pname')); else n.name = g('name') || n.name;
+      if (l4 !== undefined) n.last4 = l4;
+      for (const k of ['limit', 'balance', 'minimum', 'budget']) if (g(k) !== undefined) n[k] = cents(g(k) || 0);
+      if (g('rate') !== undefined) n.rate = Number(g('rate') || 0);
+      for (const k of ['promoStart', 'promoEnd', 'promoNote']) if (g(k) !== undefined) { if (g(k)) n[k] = g(k); else delete n[k]; }
+      if (n.promoEnd && !n.promoStart) n.promoStart = todayISO();
+      save(); closeAll(); render({scrollY: window.scrollY, flash: after ? null : 'n:' + n.id}); if (after) after();
+    };
+  });
+}
+
+// Approval: receipt and the uncertain reading side by side, then back to the exact spot
+let RETURN = null;
+function receiptSVG(t) {
+  const items = t.items || [['Purchase', t.amount]];
+  const lines = items.map(([k, v], i) => `<text x="14" y="${92 + i * 18}" font-size="12">${esc(k)}</text><text x="186" y="${92 + i * 18}" font-size="12" text-anchor="end">${(v / 100).toFixed(2)}</text>`).join('');
+  const h = 150 + items.length * 18;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="${h}" viewBox="0 0 200 ${h}" font-family="Courier New, monospace" fill="#333"><rect width="200" height="${h}" fill="#fdfcf7"/><text x="100" y="30" font-size="14" text-anchor="middle" font-weight="bold">${esc(t.merchant.toUpperCase())}</text><text x="100" y="48" font-size="10" text-anchor="middle">${esc(t.where || '')}</text><text x="100" y="64" font-size="10" text-anchor="middle">${esc(t.date)}</text><line x1="10" y1="74" x2="190" y2="74" stroke="#999" stroke-dasharray="3 3"/>${lines}<line x1="10" y1="${h - 52}" x2="190" y2="${h - 52}" stroke="#999" stroke-dasharray="3 3"/><text x="14" y="${h - 32}" font-size="13" font-weight="bold">TOTAL</text><text x="186" y="${h - 32}" font-size="13" text-anchor="end" font-weight="bold" opacity=".55">${(t.amount / 100).toFixed(2)}</text><text x="100" y="${h - 12}" font-size="9" text-anchor="middle">CARD ••${esc((S.nodes[t.card] || {}).last4 || '????')}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function openApproval(txId, key, editOnly) {
+  const t = S.tx.find(x => x.id === txId); if (!t) return;
+  RETURN = {scrollY: window.scrollY, key};
+  const uns = new Set(t.unsure || []), why = k => uns.has(k) && t.reading && t.reading[k] ? `<div class="why">Unsure: ${esc(t.reading[k])}</div>` : '';
+  const fld = (label, k, inner) => `<label class="field ${uns.has(k) ? 'unsure' : ''}"><span>${esc(label)}${uns.has(k) ? ' ?' : ''}</span>${inner}${why(k)}</label>`;
+  const sel = (name, opts, val) => `<select name="${name}">${opts.map(([id, l]) => `<option value="${esc(id)}" ${id === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const catOpts = leafOptions('cat'), cardOpts = [['', 'Not a card (bank or cash)'], ...leafOptions('card')];
+  const form = `<form id="af">
+    ${fld('Date', 'date', `<input name="date" type="date" value="${esc(t.date)}">`)}
+    ${fld('Merchant', 'merchant', `<input name="merchant" value="${esc(t.merchant)}">`)}
+    ${fld('Amount', 'amount', `<input name="amount" type="number" step="0.01" value="${(t.amount / 100).toFixed(2)}">`)}
+    ${t.kind === 'expense' ? fld('Category', 'cat', sel('cat', catOpts, t.cat)) : ''}
+    ${t.kind === 'expense' ? fld('Card used', 'card', sel('card', cardOpts, t.card || '')) : ''}
+    ${fld('Notes', 'notes', `<input name="notes" value="${esc((t.detail || {}).Notes || '')}">`)}
+    <div class="actions">${t.needs ? `<button class="primary" type="submit" data-act="approve">Approve</button>` : `<button class="primary" type="submit" data-act="save">Save</button>`}<button type="button" id="back">Back</button></div></form>`;
+  const el = sheet(t.needs && !editOnly ? 'Still needs approval' : 'Line detail', `<div class="approve"><div class="receipt">${t.receiptUrl || (S.sample && !t.auto) ? `<img alt="Receipt" src="${t.receiptUrl ? esc(t.receiptUrl) : receiptSVG(t)}"><div class="cap">${t.receiptUrl ? 'Receipt' : 'Sample receipt'}</div>` : `<div class="cap">${t.auto ? 'No receipt. This line was added by a repeating row.' : 'No receipt saved with this line.'}</div>`}</div><div>${form}</div></div>`, el => {
+    $('#back', el).onclick = () => leaveApproval(false);
+    $('#af', el).onsubmit = ev => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      snapshot();
+      t.date = fd.get('date') || t.date; t.merchant = String(fd.get('merchant') || t.merchant).trim(); t.amount = cents(fd.get('amount'));
+      if (t.gone) t.gone = 'kept';
+      if (t.auto) { t.auto.edited = true; if (t.kind === 'income') t.gross = t.amount; }
+      if (fd.has('cat')) { if (fd.get('cat') !== t.cat) detachAuto(t); t.cat = fd.get('cat'); }
+      if (fd.has('card')) t.card = fd.get('card') || null;
+      const notes = String(fd.get('notes') || '').trim(); t.detail = t.detail || {}; if (notes) t.detail.Notes = notes; else delete t.detail.Notes;
+      if (t.auto && t.amount > 0) { const n = S.nodes[t[ROWFIELD[t.kind]]]; if (n && n.rec && !n.rec.amount) { n.rec.amount = t.amount; fillFromRepeat(n); } }
+      if (t.amount === 0) { t.needs = true; t.unsure = ['amount']; t.reading = {...t.reading, amount: 'Still $0.00, so it stays on the list'}; }
+      else if (t.needs) { t.needs = false; t.detail['Approved'] = new Date().toLocaleString('en-US'); delete t.unsure; }
+      save(); leaveApproval(true);
+    };
+  });
+  $('.close', el).onclick = () => leaveApproval(false);
+  setAddress(null, '', '#approve/' + txId);
+}
+function leaveApproval(changed) {
+  closeAll();
+  const ret = RETURN; RETURN = null;
+  if (location.hash.startsWith('#approve/')) setAddress(null, '', location.pathname + location.search);
+  render({scrollY: ret ? ret.scrollY : window.scrollY, flash: ret ? ret.key : null});
+  if (changed) toast('Saved. You are right where you were.', true);
+}
+
+// Surplus by day
+function dailyNet(start, end) {
+  const map = new Map();
+  for (let d = start; d < end; d = addDays(d, 1)) map.set(d, 0);
+  for (const t of S.tx) {
+    if (!map.has(t.date)) continue;
+    const v = t.kind === 'income' ? t.amount : (t.kind === 'expense' || t.kind === 'debtpay') ? -t.amount : 0;
+    map.set(t.date, map.get(t.date) + v);
+  }
+  return map;
+}
+function openSurplus() {
+  const r = VIEW.r, cs = getComputedStyle(document.body);
+  const tint = v => v >= 0 ? `color-mix(in srgb, ${cs.getPropertyValue('--good')} ${Math.min(55, 10 + Math.abs(v) / 2000)}%, var(--panel))` : `color-mix(in srgb, ${cs.getPropertyValue('--bad')} ${Math.min(55, 10 + Math.abs(v) / 2000)}%, var(--panel))`;
+  let html = `<p class="small">Each day's money in minus money out (spending and loan payments). Tap a day to open it.</p>`;
+  if (r.p === 'all') {
+    html += '<div class="list">';
+    for (let y = Number(r.start.slice(0, 4)); y <= Number(addDays(r.end, -1).slice(0, 4)); y++) {
+      let tot = 0; dailyNet(`${y}-01-01`, `${y + 1}-01-01`).forEach(v => tot += v);
+      html += `<button data-year="${y}-01-01" style="background:${tint(tot / 100)}"><span>${y}</span><b class="${tot >= 0 ? 'pos' : 'negc'}">${fmt(tot, {whole: true})}</b></button>`;
+    }
+    html += '</div>';
+  } else if (r.p === 'year') {
+    const y = r.start.slice(0, 4); html += '<div class="list">';
+    for (let m = 0; m < 12; m++) {
+      const s = `${y}-${pad(m + 1)}-01`, e = m === 11 ? `${Number(y) + 1}-01-01` : `${y}-${pad(m + 2)}-01`;
+      let tot = 0; dailyNet(s, e).forEach(v => tot += v);
+      html += `<button data-month="${s}" style="background:${tint(tot / 10)}"><span>${MONTHS[m]}</span><b class="${tot >= 0 ? 'pos' : 'negc'}">${fmt(tot, {whole: true})}</b></button>`;
+    }
+    html += '</div>';
+  } else if (r.p === 'month') {
+    const days = dailyNet(r.start, r.end), first = parse(r.start).getDay();
+    html += `<div class="cal">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<div class="h">${d}</div>`).join('')}${'<button class="blankday"></button>'.repeat(first)}`;
+    const t0 = todayISO();
+    days.forEach((v, d) => { html += d > t0 ? `<button data-day="${d}" style="opacity:.45"><b>${parse(d).getDate()}</b><span class="small">ahead</span></button>` : `<button data-day="${d}" style="background:${tint(v)}"><b>${parse(d).getDate()}</b><span class="${v >= 0 ? 'pos' : 'negc'}">${fmt(v, {whole: true})}</span></button>`; });
+    html += '</div>';
+  } else {
+    const days = dailyNet(r.start, r.end); html += '<div class="list">';
+    days.forEach((v, d) => { html += `<button data-day="${d}" style="background:${tint(v)}"><span>${parse(d).toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'})}</span><b class="${v >= 0 ? 'pos' : 'negc'}">${fmt(v)}</b></button>`; });
+    html += '</div>';
+  }
+  const worst = [...dailyNet(r.start, r.end)].sort((a, b) => a[1] - b[1]).slice(0, 3).filter(x => x[1] < 0);
+  if (worst.length) html += `<h3>Pulled it down most</h3><div class="card">${worst.map(([d, v]) => `<div class="kv"><span>${shortDate(d)}</span><span class="negc">${fmt(v)}</span></div>`).join('')}</div>`;
+  sheet(`${VIEW.surplus >= 0 ? 'Surplus' : 'Deficit'} by day · ${r.label.split(' · ')[0]}`, html, el => {
+    el.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.settings.period = 'day'; S.settings.anchor = b.dataset.day; save(); closeAll(); render(); window.scrollTo(0, 0); });
+    el.querySelectorAll('[data-year]').forEach(b => b.onclick = () => { S.settings.period = 'year'; S.settings.anchor = b.dataset.year; save(); closeAll(); render(); });
+    el.querySelectorAll('[data-month]').forEach(b => b.onclick = () => { S.settings.period = 'month'; S.settings.anchor = b.dataset.month; save(); closeAll(); render(); });
+  });
+}
+function openGauge(id) {
+  const s = VIEW.sections; let html = '';
+  if (id === 'budget') {
+    html = `<div class="card"><div class="kv"><span>Budget this period</span><span>${fmt(s.exp.budget)}</span></div><div class="kv"><span>Spent</span><span>${fmt(s.exp.amt)}</span></div><div class="kv"><span>Left</span><span>${fmt(s.exp.budget - s.exp.amt)}</span></div></div><h3>By group</h3>`;
+    html += s.exp.children.map(g => { const p = g.budget ? Math.min(1, g.amt / g.budget) : 0; return `<div class="card"><div class="kv"><span>${esc(g.label)}</span><span>${fmt(g.amt, {whole: true})} of ${fmt(g.budget, {whole: true})}</span></div><div class="bar" style="background:linear-gradient(90deg,var(--${p > .95 ? 'bad' : p > .75 ? 'mid' : 'good'}) ${p * 100}%,var(--line) 0)"></div></div>`; }).join('');
+  } else if (id === 'saved') {
+    html = `<div class="card"><div class="kv"><span>Income (net)</span><span>${fmt(s.inc.amt)}</span></div><div class="kv"><span>Expenses</span><span>${fmt(-s.exp.amt)}</span></div><div class="kv"><span>Loan payments</span><span>${fmt(-s.debt.amt)}</span></div><div class="kv"><span><b>${VIEW.surplus >= 0 ? 'Surplus' : 'Deficit'}</b></span><span><b>${fmt(VIEW.surplus)}</b></span></div></div><p class="small">Card charges count once, in Expenses. Paying a card is a transfer, so it is not counted again.</p>`;
+  } else {
+    const cards = Object.values(S.nodes).filter(n => n.type === 'card');
+    html = `<div class="card"><div class="kv"><span>All card balances</span><span>${fmt(VIEW.bal)}</span></div><div class="kv"><span>All card limits</span><span>${fmt(VIEW.lim)}</span></div></div><h3>By card</h3>` + cards.map(n => { const p = n.limit ? n.balance / n.limit : 0; return `<div class="card"><div class="kv"><span>${esc(n.name)} ••${esc(n.last4 || '----')}</span><span>${Math.round((1 - p) * 100)}% room</span></div><div class="bar" style="background:linear-gradient(90deg,var(--${p > .7 ? 'bad' : p > .3 ? 'mid' : 'good'}) ${p * 100}%,var(--line) 0)"></div></div>`; }).join('');
+  }
+  sheet({budget: 'Budget left', saved: 'Kept of income', room: 'Card room left'}[id], html);
+}
+
+// Settings
+function openSettings() {
+  const st = S.settings, chk = selfCheck();
+  const html = `
+  <h3>Theme</h3><div class="swatches">${THEMES.map(([id, name, c]) => `<button class="sw ${st.theme === id ? 'on' : ''}" data-theme="${id}"><i>${c.map(x => `<b style="background:${x};border:1px solid rgba(0,0,0,.1)"></b>`).join('')}</i>${name}</button>`).join('')}</div>
+  <h3>Period picker</h3><div class="pick"><button data-sel="tabs" class="${st.selector !== 'buttons' ? 'on' : ''}">Tabs</button><button data-sel="buttons" class="${st.selector === 'buttons' ? 'on' : ''}">Buttons</button></div>
+  <h3>Household</h3><div class="pick"><button id="goInterview">${S.household.done ? 'Change interview answers' : 'Start the interview'}</button><button id="goPeople">Edit people</button><button id="goHousehold">Filing type and details</button></div>
+  <p class="small">Partner buttons on the front page. Tap to show or hide.</p><div class="pick">${Object.entries(GUIDES).map(([id, g]) => { const on = !guideState(id).hidden; return `<button data-pb="${id}" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? '&#10003; ' : ''}${esc(g.name)}</button>`; }).join('')}</div>
+  <h3>Rows</h3><div class="pick"><button id="expandAll">Open everything</button><button id="collapseAll">Close everything</button></div>
+  <p class="small">Long-press any row to Move, Drag, Add, Edit or Delete. Cards, numbers, promos and budgets are all edited that way.</p>
+  <h3>Data</h3><div class="pick"><button id="exportJson">Save a backup (.json)</button><button id="importJson">Load a file (.json)</button><button id="exportCsv">Export lines (.csv, opens in Excel)</button>${SERVER && !S.sample ? '' : '<button id="reset">Start over with sample data</button>'}${store.getItem(ASIDE_KEY) ? '<button id="aside">Save the sheet that was set aside (.json)</button>' : ''}</div>
+  <p class="small">Loading a newer tracker file adds new lines and keeps your approvals, notes, edits and deletions. Loading a backup replaces the sheet.</p>
+  <input type="file" id="file" accept=".json,application/json" class="hidden">
+  <h3>Health</h3><div class="card"><div class="kv"><span>Math check</span><span class="${chk.bad.length ? 'warn' : 'pos'}">${chk.bad.length ? 'Failed: ' + esc(chk.bad.join(', ')) : `OK, ${chk.checked} totals`}</span></div><div class="kv"><span>Lines stored</span><span>${S.tx.length}</span></div><div class="kv"><span>Waiting for approval</span><span>${S.tx.filter(t => t.needs).length}</span></div><div class="kv"><span>Data</span><span>${S.sample ? 'Sample' : 'Yours'}</span></div></div>
+  <p class="small">Kit v2.3. ${SERVER ? 'One sheet, kept on your home computer.' : 'The sheet stays in this browser.'} Works with no AI and no internet. Last 4 digits only, never full numbers.</p>`;
+  sheet('Settings', html, el => {
+    el.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { st.theme = b.dataset.theme; save(); render(); openSettings(); });
+    el.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { st.selector = b.dataset.sel; save(); render(); openSettings(); });
+    $('#goInterview', el).onclick = openInterview;
+    $('#goPeople', el).onclick = openPeople;
+    el.querySelectorAll('[data-pb]').forEach(b => b.onclick = () => { setGuide(b.dataset.pb, {hidden: !guideState(b.dataset.pb).hidden}); render({scrollY: window.scrollY}); const top = el.scrollTop; openSettings(); $('.sheet').scrollTop = top; });
+    $('#goHousehold', el).onclick = () => { S.household.open = true; save(); closeAll(); render(); window.scrollTo(0, 0); };
+    $('#expandAll', el).onclick = () => { S.order.forEach(k => setDesc(VIEW.sections[k], true)); saveOpen(); closeAll(); render(); };
+    $('#collapseAll', el).onclick = () => { OPEN.clear(); saveOpen(); closeAll(); render(); };
+    $('#exportJson', el).onclick = () => download(`family-budget-${todayISO()}.json`, JSON.stringify(S, null, 1), 'application/json');
+    $('#exportCsv', el).onclick = () => download(`family-budget-lines-${todayISO()}.csv`, toCSV(), 'text/csv');
+    $('#importJson', el).onclick = () => $('#file', el).click();
+    $('#file', el).onchange = ev => { const f = ev.target.files[0]; if (!f) return; f.text().then(txt => { try { const d = JSON.parse(txt), q = d.sheet && d.sheet.nodes ? d.sheet : d; if (!q.nodes || !q.tx || !q.settings) throw new Error('not a budget file'); const kept = takeOver(d); closeAll(); render(); toast(kept, true); } catch (err) { toast('That file is not a budget file'); } }); };
+    if ($('#aside', el)) $('#aside', el).onclick = () => download(`family-budget-set-aside-${todayISO()}.json`, store.getItem(ASIDE_KEY), 'application/json');
+    if ($('#reset', el)) $('#reset', el).onclick = () => sheet('Start over?', '<p>Replace everything with sample data? Save a backup first if you want to keep it.</p><div class="actions"><button id="no">Keep my data</button><button class="danger" id="yes">Start over</button></div>', e2 => { $('#no', e2).onclick = closeAll; $('#yes', e2).onclick = () => { snapshot(); S = sampleData(); save(); OPEN.clear(); saveOpen(); closeAll(); render(); toast('Sample data loaded', true); }; });
+  });
+}
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function toCSV() {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Date', 'Kind', 'Merchant', 'Amount', 'Gross', 'Category', 'Card', 'Last 4', 'Income line', 'Debt', 'Who', 'Needs approval', 'Where / how', 'Added by a repeating row']];
+  for (const t of [...S.tx].sort((a, b) => a.date < b.date ? -1 : 1)) {
+    const c = S.nodes[t.card] || {};
+    rows.push([t.date, t.kind, t.merchant, (t.amount / 100).toFixed(2), t.gross != null ? (t.gross / 100).toFixed(2) : '', (S.nodes[t.cat] || {}).name, c.name, c.last4, (S.nodes[t.inc] || {}).name, (S.nodes[t.debt] || {}).name, t.who ? personName(t.who) : '', t.needs ? 'yes' : '', t.where, t.auto ? 'yes' : '']);
+  }
+  return rows.map(r => r.map(q).join(',')).join('\r\n');
+}
+let toastTimer;
+function toast(msg, withUndo) {
+  document.querySelectorAll('.toast').forEach(t => t.remove()); clearTimeout(toastTimer);
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<span>${esc(msg)}</span>${withUndo && UNDO.length ? '<button>Undo</button>' : ''}`;
+  const b = t.querySelector('button'); if (b) b.onclick = () => { t.remove(); undo(); };
+  document.body.appendChild(t); toastTimer = setTimeout(() => t.remove(), Math.max(5000, msg.length * 90));
+}
+
+/* ============================================================
+   v2: repeating rows
+   A repeating row adds its own line on each due date, up to today. It never adds one
+   when a real line for that bill is already there, inside a pause, or for a date you deleted.
+   n.rec = {every, amount (cents, 0 = not known), anchor (any due date), from (first date to add),
+            pauses: [{from, to|null}], skip: [dates], card}
+   ============================================================ */
+const REPEAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 2.5v5h-5"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="14" y="4" width="4.5" height="16" rx="1.2"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
+// id, menu label, short label, times per year, months per step, days per step, days a real line may be off
+const FREQ = [
+  ['weekly', 'Every week', 'weekly', 52, 0, 7, 3],
+  ['biweekly', 'Every 2 weeks', 'every 2 weeks', 26, 0, 14, 6],
+  ['semimonthly', 'Twice a month', 'twice a month', 24, 1, 0, 7],
+  ['monthly', 'Every month', 'monthly', 12, 1, 0, 5],
+  ['bimonthly', 'Every 2 months', 'every 2 months', 6, 2, 0, 20],
+  ['quarterly', 'Every 3 months', 'every 3 months', 4, 3, 0, 20],
+  ['halfyear', 'Twice a year', 'twice a year', 2, 6, 0, 30],
+  ['yearly', 'Once a year', 'yearly', 1, 12, 0, 45],
+];
+const freq = id => { const f = FREQ.find(x => x[0] === id) || FREQ[3]; return {id: f[0], label: f[1], short: f[2], perYear: f[3], months: f[4], days: f[5], slack: f[6]}; };
+const ROWKIND = {category: 'expense', debt: 'debtpay', income: 'income', card: 'cardpay'};   // row type -> kind of line. A card payment is a transfer: it never changes the surplus
+const ROWFIELD = {expense: 'cat', debtpay: 'debt', income: 'inc', cardpay: 'card'};
+const monthlyOf = (c, every) => Math.round(c * freq(every).perYear / 12);
+const eachOf = (c, every) => Math.round(c * 12 / freq(every).perYear);
+const dayGap = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+// monthly rows can assume the 1st; for these a guessed date would put the money in the wrong week or month
+const needsDate = every => !['none', 'monthly', 'semimonthly'].includes(every);
+let uidSeq = 0;
+const newId = p => p + Date.now().toString(36) + (++uidSeq).toString(36) + Math.random().toString(36).slice(2, 5); // two devices never make the same one
+const monthStart = () => todayISO().slice(0, 8) + '01';
+
+// every due date from lo to hi, both included
+function dueDates(rec, lo, hi) {
+  const f = freq(rec.every), out = [], a = parse(rec.anchor);
+  if (f.days) {
+    let d = addDays(rec.anchor, Math.ceil(dayGap(rec.anchor, lo) / f.days) * f.days);
+    for (; d <= hi; d = addDays(d, f.days)) if (d >= lo) out.push(d);
+    return out;
+  }
+  const l = parse(lo), dom = a.getDate();
+  const put = (y, m, day) => { const last = new Date(y, m + 1, 0).getDate(), s = iso(new Date(y, m, Math.min(day, last))); if (s >= lo && s <= hi) out.push(s); };
+  let k = Math.floor(((l.getFullYear() - a.getFullYear()) * 12 + l.getMonth() - a.getMonth()) / f.months) - 1;
+  for (;; k++) {
+    const first = new Date(a.getFullYear(), a.getMonth() + k * f.months, 1);
+    if (iso(first) > hi) break;
+    if (f.id === 'semimonthly') { const d1 = dom > 15 ? dom - 15 : dom; put(first.getFullYear(), first.getMonth(), d1); put(first.getFullYear(), first.getMonth(), d1 + 15); }
+    else put(first.getFullYear(), first.getMonth(), dom);
+  }
+  return [...new Set(out)];
+}
+const isPausedOn = (rec, d) => rec.pauses.some(p => d >= p.from && (!p.to || d < p.to));
+const openPause = rec => rec.pauses.find(p => !p.to || p.to > todayISO());           // now or still ahead
+const pausedNow = rec => { const p = rec && openPause(rec); return !!p && p.from <= addDays(todayISO(), 1); };
+function nextDue(rec) { const lo = addDays(todayISO(), 1); return dueDates(rec, lo > rec.from ? lo : rec.from, addDays(todayISO(), 800)).find(d => !isPausedOn(rec, d)); }
+// the share of a period a row was running, so a paused bill does not pad the budget
+function activeShare(rec, r) {
+  if (!rec || !rec.pauses.length) return 1;
+  let off = 0;
+  for (const p of rec.pauses) { const a = p.from > r.start ? p.from : r.start, b = !p.to || p.to > r.end ? r.end : p.to; if (b > a) off += dayGap(a, b); }
+  return Math.max(0, 1 - off / dayGap(r.start, r.end));
+}
+function recText(n) {
+  const rec = n.rec; if (!rec) return '';
+  if (pausedNow(rec)) { const p = openPause(rec); return `Paused since ${shortDate(p.from)}${p.to ? `, back ${shortDate(p.to)}` : ''}`; }
+  const nx = nextDue(rec), p = openPause(rec);
+  return `${freq(rec.every).short}${rec.amount ? '' : ', no amount yet'}${nx ? ' · next ' + shortDate(nx) : ''}${p ? ` · pauses ${shortDate(p.from)}` : ''}`;
+}
+
+function settleRecurring() {
+  let changed = false; const today = todayISO(), drop = new Set(), add = [];
+  const byRow = new Map();
+  for (const t of S.tx) { const id = t[ROWFIELD[t.kind]]; if (!id) continue; if (!byRow.has(id)) byRow.set(id, []); byRow.get(id).push(t); }
+  for (const n of Object.values(S.nodes)) {
+    const rec = n.rec; if (!rec || !ROWKIND[n.type]) continue;
+    const kind = ROWKIND[n.type], f = freq(rec.every);
+    const lines = (byRow.get(n.id) || []).filter(t => t.amount >= 0);
+    const free = t => t.auto && !t.auto.edited;
+    for (const t of lines) if (free(t) && isPausedOn(rec, t.auto.due)) drop.add(t.id);
+    // dues a little before the first one still claim their own real line, so it is not taken for the next bill
+    const dues = dueDates(rec, addDays(rec.from, -40), today).filter(d => !isPausedOn(rec, d));
+    const real = lines.filter(t => !t.auto && (!rec.amount || kind === 'cardpay' || (t.amount >= rec.amount * .4 && t.amount <= rec.amount * 2.5)));
+    const pairs = [];
+    for (const d of dues) for (const t of real) {
+      const gap = Math.abs(dayGap(d, t.date));
+      if (gap <= f.slack || (f.id === 'monthly' && d.slice(0, 7) === t.date.slice(0, 7))) pairs.push([gap, d, t]);
+    }
+    pairs.sort((a, b) => a[0] - b[0]);
+    const met = new Set(), used = new Set();
+    for (const [, d, t] of pairs) if (!met.has(d) && !used.has(t.id)) { met.add(d); used.add(t.id); }
+    const autos = lines.filter(t => t.auto && !drop.has(t.id)), autoBy = new Map(autos.map(t => [t.auto.due, t]));
+    const left = [];
+    for (const d of dues) {
+      const own = autoBy.get(d);
+      if (own) { used.add(own.id); if (met.has(d) && free(own)) drop.add(own.id); }
+      else if (!met.has(d) && d >= rec.from && !rec.skip.includes(d)) left.push(d);
+    }
+    for (const d of left) {
+      // after a schedule change, a line added under the old day still counts for that bill
+      const near = autos.find(t => !used.has(t.id) && (Math.abs(dayGap(d, t.auto.due)) <= f.slack || (f.id === 'monthly' && d.slice(0, 7) === t.auto.due.slice(0, 7))));
+      if (near) { used.add(near.id); continue; }
+      const t = {id: `r-${n.id}-${d}`, date: d, kind, [ROWFIELD[kind]]: n.id, amount: rec.amount, merchant: n.name, where: '', auto: {due: d}, detail: {Repeats: f.label}};
+      if (kind === 'expense') { t.card = rec.card && S.nodes[rec.card] ? rec.card : null; t.where = t.card ? '' : 'Bank or cash'; }
+      if (kind === 'income') t.gross = rec.amount;
+      if (kind === 'cardpay') { t.merchant = 'Card payment'; t.where = 'Bank'; t.who = (S.nodes[n.parent] || {}).person || 'A'; }
+      if (!rec.amount) { t.needs = true; t.unsure = ['amount']; t.reading = {amount: 'The amount is not known yet. Type it from the bill.'}; }
+      add.push(t);
+    }
+  }
+  if (drop.size) { S.tx = S.tx.filter(t => !drop.has(t.id)); changed = true; }
+  if (add.length) { S.tx.push(...add); changed = true; }
+  return changed;
+}
+// a line you delete or move by hand must not come back on its own
+function detachAuto(t) {
+  if (!t.auto) return;
+  const n = S.nodes[t[ROWFIELD[t.kind]]];
+  if (n && n.rec && !n.rec.skip.includes(t.auto.due)) n.rec.skip.push(t.auto.due);
+  delete t.auto;
+}
+function knownAmount(n, every) {
+  if (n.type === 'debt' && n.minimum) return eachOf(n.minimum, every);
+  if (n.type === 'category' && n.budget) return eachOf(n.budget, every);
+  const last = S.tx.filter(t => t[ROWFIELD[t.kind]] === n.id && t.kind === ROWKIND[n.type] && t.amount > 0).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+  return last ? last.amount : 0;
+}
+function fillFromRepeat(n) {
+  if (!n.rec || !n.rec.amount) return;
+  const m = monthlyOf(n.rec.amount, n.rec.every);
+  if (n.type === 'category' && !n.budget) n.budget = m;
+  if (n.type === 'debt' && !n.minimum) n.minimum = m;
+}
+// set or change a schedule; what already happened stays as it is
+function setRepeat(n, o) {
+  const old = n.rec, today = todayISO();
+  if (!o || o.every === 'none') { delete n.rec; return; }
+  const rec = {every: o.every, amount: o.amount ?? (old ? old.amount : knownAmount(n, o.every)), anchor: o.anchor || (old ? old.anchor : monthStart()), from: old ? old.from : monthStart(), made: old ? old.made : today, pauses: old ? old.pauses : [], skip: old ? old.skip : [], card: o.card !== undefined ? o.card : (old ? old.card : null)};
+  if (old && (old.every !== rec.every || old.anchor !== rec.anchor)) {
+    if (old.made === today) S.tx = S.tx.filter(t => !(t.auto && !t.auto.edited && t[ROWFIELD[t.kind]] === n.id)); // set up today: just redo it
+    else rec.from = today;
+  }
+  if (old && old.amount !== rec.amount) for (const t of S.tx) if (t.auto && !t.auto.edited && t[ROWFIELD[t.kind]] === n.id && (t.amount === 0 || old.made === today)) {
+    t.amount = rec.amount; if (t.kind === 'income') t.gross = rec.amount;
+    if (rec.amount) { delete t.needs; delete t.unsure; delete t.reading; }
+  }
+  n.rec = rec; fillFromRepeat(n);
+}
+function setPaused(n, on) {
+  const rec = n.rec, today = todayISO(), p = openPause(rec);
+  if (on) {
+    if (p) rec.pauses = rec.pauses.filter(x => x !== p);
+    const hadToday = S.tx.some(t => t.auto && t.auto.due === today && t[ROWFIELD[t.kind]] === n.id);
+    rec.pauses.push({from: hadToday ? addDays(today, 1) : today, to: null});
+  } else if (p) { p.to = today; if (p.from >= p.to) rec.pauses = rec.pauses.filter(x => x !== p); }
+}
+const repeatingUnder = n => ROWKIND[n.type] ? (n.rec ? [n] : []) : n.type === 'group' ? n.children.map(c => S.nodes[c]).filter(c => c.rec) : [];
+function repeatButtons(v) {
+  const n = v.nodeId && S.nodes[v.nodeId]; if (!n) return '';
+  const name = esc(nodeLabel(n)); let h = '';
+  const rows = repeatingUnder(n);
+  if (rows.length) {
+    const p = rows.every(x => pausedNow(x.rec)), what = n.type === 'group' ? `everything that repeats in ${name}` : name;
+    h += `<button class="rb ${p ? 'paused' : 'on'}" data-pause="${esc(n.id)}" aria-label="${p ? 'Resume' : 'Pause'} ${what}" title="${p ? 'Resume' : 'Pause'} ${what}">${p ? PLAY : PAUSE}</button>`;
+  }
+  if (ROWKIND[n.type]) h += `<button class="rb ${n.rec ? 'on' : ''}" data-rec="${esc(n.id)}" aria-haspopup="menu" aria-label="How often ${name} repeats" title="How often ${name} repeats">${REPEAT}</button>`;
+  return h;
+}
+function pauseTap(id) {
+  const n = S.nodes[id], rows = n && repeatingUnder(n); if (!rows || !rows.length) return;
+  const resume = rows.every(x => pausedNow(x.rec));
+  snapshot();
+  rows.forEach(x => { if (pausedNow(x.rec) === resume) setPaused(x, !resume); });
+  save(); render({scrollY: window.scrollY, flash: 'n:' + id});
+  const what = n.type === 'group' ? `${n.name}: ${rows.length} row${rows.length === 1 ? '' : 's'}` : n.name;
+  toast(resume ? `${what} running again` : `${what} paused.${rows.some(x => x.type === 'debt' || x.type === 'card') ? ' This pauses the budget only. The lender may still charge interest.' : ''}`, true);
+}
+function repeatMenu(id, btn) {
+  closeAll();
+  const n = S.nodes[id], cur = n.rec ? n.rec.every : 'none', b = btn.getBoundingClientRect();
+  const items = [['none', 'Does not repeat'], ...FREQ].map(([k, label]) => [(k === cur ? '✓ ' : '') + label, () => {
+    if (k === cur) return;
+    if (needsDate(k)) return editSchedule(n, k);
+    snapshot(); setRepeat(n, {every: k}); save(); render({scrollY: window.scrollY, flash: 'n:' + id});
+    if (k !== 'none' && !n.rec.amount) editSchedule(n); else toast(k === 'none' ? `${n.name} no longer repeats` : `${n.name}: ${freq(k).short}`, true);
+  }]);
+  items.push(['Amount, dates and pause…', () => editSchedule(n)]);
+  popMenu(items, b.right - 190, b.bottom);
+}
+const freqSelect = (name, val, none = true) => `<select name="${name}">${(none ? [['none', 'Does not repeat']] : []).concat(FREQ).map(([k, l]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+const dollars = c => c ? (c / 100).toFixed(2) : '';
+function editSchedule(n, want) {
+  const rec = n.rec, p = rec && openPause(rec), every = want || (rec ? rec.every : 'monthly'), same = rec && rec.every === every;
+  sheet(n.name, `<form id="sf"><label class="field"><span>How often</span>${freqSelect('every', every)}</label>
+    ${F(n.type === 'income' ? 'Amount each time, after taxes' : 'Amount each time', 'amount', dollars(rec ? rec.amount : knownAmount(n, every)), 'number', 'step="0.01" min="0" inputmode="decimal" placeholder="Leave blank if you don\'t know"')}
+    ${F(n.type === 'income' ? 'Any payday' : 'Any due date', 'anchor', same ? rec.anchor : needsDate(every) ? '' : rec ? rec.anchor : monthStart(), 'date', '')}
+    ${n.type === 'category' ? `<label class="field"><span>Paid with</span><select name="card"><option value="">Bank or cash</option>${leafOptions('card').map(([i, l]) => `<option value="${esc(i)}" ${rec && rec.card === i ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` : ''}
+    <h3>Pause</h3><div class="itf" style="padding:0">${F('Pause from', 'pf', p ? p.from : '', 'date')}${F('Start again on (blank: until you resume it)', 'pt', p && p.to ? p.to : '', 'date')}</div>
+    ${n.type === 'card' ? '<p class="small">Paying a card is a transfer. It is listed under the card and never changes the surplus.</p>' : ''}<p class="small">A line is added on each due date. If a real line for the same bill is already there, nothing is added. A blank amount adds $0.00 with a red dot until you fill it in.</p>
+    <p class="small" id="msg"></p><div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary" type="submit">Save</button></div></form>`, el => {
+    $('#cancel', el).onclick = closeAll;
+    const day = $('[name=anchor]', el); let touched = same; day.oninput = () => { touched = true; };
+    $('[name=every]', el).onchange = ev => { if (!touched) day.value = needsDate(ev.target.value) ? '' : monthStart(); };
+    $('#sf', el).onsubmit = ev => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target), pf = fd.get('pf'), pt = fd.get('pt');
+      const err = m => { $('#msg', el).textContent = m; $('#msg', el).className = 'warn'; };
+      if (fd.get('every') !== 'none' && !fd.get('anchor')) return err('Add one date it is due, so it lands in the right place.');
+      if (pt && !pf) return err('Add the date the pause starts.');
+      if (pt && pt <= pf) return err('The start-again date must be after the pause starts.');
+      snapshot();
+      setRepeat(n, {every: fd.get('every'), amount: Math.max(0, cents(fd.get('amount') || 0)), anchor: fd.get('anchor'), card: fd.has('card') ? fd.get('card') || null : undefined});
+      if (n.rec) { const cur = openPause(n.rec); if (cur) n.rec.pauses = n.rec.pauses.filter(x => x !== cur); if (pf) n.rec.pauses.push({from: pf, to: pt || null}); }
+      save(); closeAll(); render({scrollY: window.scrollY, flash: 'n:' + n.id}); toast('Saved', true);
+    };
+  });
+}
+
+/* ============================================================
+   v2: household (people, filing type, your own details)
+   ============================================================ */
+const FILING = [['', 'Not sure yet'], ['single', 'Single'], ['joint', 'Married filing jointly'], ['separate', 'Married filing separately'], ['hoh', 'Head of household'], ['survivor', 'Qualifying surviving spouse'], ['other', 'Other']];
+const filingName = k => (FILING.find(x => x[0] === (k || '')) || FILING[0])[1];
+const KINDS = [['adult', 'Adults', 'Adult'], ['child', 'Children', 'Child'], ['other', 'Others', 'Other person']];
+const HOMES = [['rent', 'Rent'], ['mortgage', 'Own, with a mortgage'], ['own', 'Own, paid off'], ['family', 'Live with family'], ['other', 'Something else']];
+const isMember = k => S.household.members.some(m => m.key === k);
+function newKey(members) {
+  if (SERVER && members.length && !(D && D.fresh)) return 'P' + newId('').slice(-6); // two devices can add people at the same time
+  const taken = new Set([...(D && D.fresh ? [] : Object.keys(S.settings.people)), ...members.map(m => m.key)]);
+  for (let i = 0; i < 26; i++) { const k = String.fromCharCode(65 + i); if (!taken.has(k)) return k; }
+  let i = 1; while (taken.has('P' + i)) i++; return 'P' + i;
+}
+function addMember(members, kind, nameOf) {
+  const word = KINDS.find(k => k[0] === kind)[2], names = members.map(nameOf); let i = members.filter(m => m.kind === kind).length + 1;
+  while (names.includes(`${word} ${i}`)) i++;
+  const m = {key: newKey(members), kind}; members.push(m); return [m, `${word} ${i}`];
+}
+function setPersonName(k, name) {
+  const old = personName(k), nm = String(name || '').trim() || (/^[AB]$/.test(k) ? 'Person ' + k : old);
+  S.settings.people[k] = nm;
+  if (nm !== old) for (const n of Object.values(S.nodes)) if (n.name) { // "Person B's job", "Student loan (Person B)"
+    if (n.name.startsWith(old + "'s ")) n.name = nm + n.name.slice(old.length);
+    else if (n.name.endsWith(`(${old})`)) n.name = n.name.slice(0, -old.length - 2) + `(${nm})`;
+  }
+}
+// every adult has a place for cards; an empty one goes when they leave, one with cards stays
+function syncHolders() {
+  const cc = S.nodes.cc;
+  for (const m of S.household.members) if (m.kind === 'adult' && !cc.children.some(id => S.nodes[id].person === m.key)) { const id = 'cc' + m.key; S.nodes[id] = {id, parent: 'cc', type: 'holder', person: m.key, name: '', children: []}; cc.children.push(id); }
+  for (const id of [...cc.children]) { const h = S.nodes[id]; if (h.type === 'holder' && !h.children.length && !S.household.members.some(m => m.key === h.person && m.kind === 'adult')) { cc.children.splice(cc.children.indexOf(id), 1); delete S.nodes[id]; } }
+}
+function logChange(what) { S.household.changes.push({date: todayISO(), what}); if (S.household.changes.length > 40) S.household.changes.shift(); }
+function filingHint(members, filing) {
+  const adults = members.filter(m => m.kind === 'adult').length, others = members.length - adults;
+  if (filing === 'joint' && adults < 2) return 'Filing jointly usually means two spouses, and only one adult is listed.';
+  if (filing === 'single' && others) return 'With children or other dependents, some single people can file as head of household. Worth asking about.';
+  if (filing === 'hoh' && !others) return 'Head of household usually needs a child or another dependent, and none is listed.';
+  return '';
+}
+const countsText = ms => { const n = ms.length; return `${n} ${n === 1 ? 'person' : 'people'}`; };
+// shared by the panel and the interview; the names of the data attributes are handled by each
+function membersHTML(members, nameOf, kept = new Set()) {
+  return KINDS.map(([k, plural]) => { const of = members.filter(m => m.kind === k), c = of.length; return `<div class="cnt"><span>${plural}</span><button type="button" data-less="${k}" ${c <= (k === 'adult' ? 1 : 0) || kept.has(of[c - 1].key) ? 'disabled' : ''} aria-label="One fewer: ${plural}">&minus;</button><b>${c}</b><button type="button" data-more="${k}" aria-label="One more: ${plural}">+</button></div>`; }).join('')
+    + `<h4>Names</h4>` + members.map(m => `<div class="inl"><span class="k">${KINDS.find(k => k[0] === m.kind)[2].split(' ')[0]}</span><input data-f="m:${m.key}" value="${esc(nameOf(m))}" aria-label="Name" autocomplete="off"><button type="button" class="x" data-gone="${m.key}" ${kept.has(m.key) || (m.kind === 'adult' && members.filter(x => x.kind === 'adult').length < 2) ? 'disabled style="visibility:hidden"' : ''} aria-label="Remove ${esc(nameOf(m))}">&#10005;</button></div>`).join('');
+}
+const filingHTML = cur => `<h4>How you file taxes</h4><div class="pick">${FILING.map(([k, l]) => `<button type="button" data-filing="${k}" class="${(cur || '') === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+const fieldRows = (fields, pre) => fields.map(f => `<div class="inl"><input data-f="${pre}l:${f.id}" value="${esc(f.label)}" placeholder="Name of field" aria-label="Field name"><input data-f="${pre}v:${f.id}" value="${esc(f.value)}" placeholder="Answer" aria-label="${esc(f.label || 'Field')} answer"><button type="button" class="x" data-delfield="${f.id}" aria-label="Remove field">&#10005;</button></div>`).join('');
+function householdHTML() {
+  const h = S.household, hint = filingHint(h.members, h.filing);
+  let out = '';
+  if (!h.done && !h.later) out += `<div class="setup">${S.sample ? 'These are sample numbers. Answer a few questions and this becomes your household\'s sheet.' : 'Answer a few questions to set up your household and repeating bills. Your lines stay.'}<div class="pick"><button class="go" data-h="interview">Start the interview</button><button data-h="later">Not now</button></div></div>`;
+  out += `<div class="hh"><button class="hh-t" data-h="toggle" aria-expanded="${!!h.open}"><span class="chev">${h.open ? '&#9662;' : '&#9656;'}</span><span class="w"><b>Household</b> · ${countsText(h.members)} · ${h.filing ? filingName(h.filing) : 'Filing type not set'}</span></button>`;
+  if (h.open) out += `<div class="hh-b"><h4>People</h4>${h.members.map(m => `<div class="kv"><span>${kindName(m.kind)}</span><span>${esc(personName(m.key))}</span></div>`).join('')}<div class="pick"><button data-h="people">Edit people</button></div>
+    ${filingHTML(h.filing)}${hint ? `<div class="hint">${esc(hint)}</div>` : ''}<p class="small">Filing type is a note for your records. It does not change any total, and it is not tax advice.</p>
+    <h4>Your own details</h4><div class="inl"><span class="k">Sheet</span><input data-f="title" value="${esc(h.title)}" aria-label="Name of this sheet"></div>${fieldRows(h.fields, 'f')}
+    <button class="addf" data-h="addfield">+ Add field</button>
+    <div class="pick"><button data-h="interview">${h.done ? 'Change interview answers' : 'Start the interview'}</button></div>
+    ${h.changes.length ? `<h4>Changes over time</h4>${h.changes.slice(-6).reverse().map(c => `<div class="kv"><span>${shortDate(c.date)}, ${c.date.slice(0, 4)}</span><span>${esc(c.what)}</span></div>`).join('')}` : ''}</div>`;
+  return out + '</div>';
+}
+function removeMember(key) {
+  const h = S.household, i = h.members.findIndex(m => m.key === key); if (i < 0) return;
+  logChange(`${personName(key)} left the household`); h.members.splice(i, 1); syncHolders();
+}
+function householdClick(t) {
+  const h = S.household, keep = {scrollY: window.scrollY};
+  const act = t.closest('[data-h]');
+  if (act) {
+    const a = act.dataset.h;
+    if (a === 'interview') return openInterview();
+    if (a === 'people') return openPeople();
+    if (a === 'toggle') h.open = !h.open;
+    if (a === 'later') h.later = true;
+    if (a === 'addfield') { snapshot(); h.fields.push({id: newId('f'), label: '', value: ''}); }
+    save(); render(keep);
+    if (a === 'addfield') { const f = document.querySelector(`.hh [data-f="fl:${h.fields[h.fields.length - 1].id}"]`); f && f.focus(); }
+    return;
+  }
+  const b = t.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset; let said = '';
+  snapshot();
+  if (d.filing !== undefined) { if ((h.filing || '') === d.filing) { UNDO.pop(); return; } h.filing = d.filing; logChange(`Filing type: ${filingName(d.filing)}`); said = filingName(d.filing); }
+  else if (d.delfield) { h.fields = h.fields.filter(f => f.id !== d.delfield); said = 'Field removed'; }
+  else { UNDO.pop(); return; }
+  save(); render(keep); toast(said, true);
+}
+document.addEventListener('change', e => {
+  const f = e.target.dataset && e.target.dataset.f; if (!f || !e.target.closest('.hh')) return;
+  const v = e.target.value.trim(), h = S.household, [k, id] = f.split(':');
+  snapshot();
+  if (k === 'title') h.title = v || 'Family budget';
+  if (k === 'fl' || k === 'fv') { const x = h.fields.find(q => q.id === id); if (x) x[k === 'fl' ? 'label' : 'value'] = v; }
+  save();
+  // redraw once the tap or Tab key has landed (never under a finger), then put the cursor back
+  const redraw = () => {
+    if (pointerIsDown) { setTimeout(redraw, 60); return; }
+    if (document.querySelector('.sheet,.menu')) return;
+    const all = () => [...document.querySelectorAll('.hh input,.hh button')], i = all().indexOf(document.activeElement), typed = i >= 0 ? document.activeElement.value : '';
+    render({scrollY: window.scrollY});
+    const el = i >= 0 && all()[i]; if (el) { if (el.tagName === 'INPUT') el.value = typed; el.focus({preventScroll: true}); }
+  };
+  setTimeout(redraw, 60);
+});
+let pointerIsDown = false;
+document.addEventListener('pointerdown', () => { pointerIsDown = true; }, true);
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { pointerIsDown = false; }, true);
+
+/* ============================================================
+   v2: older files
+   ============================================================ */
+function migrate(d) {
+  d.settings.people = d.settings.people || {A: 'Person A', B: 'Person B'};
+  if (!d.household) d.household = {title: 'Family budget', filing: '', home: '', members: Object.keys(d.settings.people).map(key => ({key, kind: 'adult'})), fields: [], changes: [], open: false, done: false};
+  d.version = 2;
+  return d;
+}
+/* ============================================================
+   v2.1: loading the tracker again
+   New lines are added. Lines you have not touched follow the tracker. Lines you approved,
+   edited or moved stay as you left them, and lines you deleted stay deleted.
+   x.src = what the tracker said when a row or line came in; S.seen = every tracker id ever added.
+   ============================================================ */
+const LINEKEYS = ['date', 'kind', 'cat', 'card', 'inc', 'debt', 'who', 'amount', 'gross', 'merchant', 'where', 'needs', 'notes'];
+const ROWKEYS = ['name', 'budget', 'balance', 'limit', 'rate', 'minimum', 'promoEnd', 'promoNote', 'last4'];
+const lineFace = t => { const o = {}; for (const k of LINEKEYS) o[k] = k === 'needs' ? !!t.needs : k === 'notes' ? (t.detail || {}).Notes || '' : t[k] ?? null; return o; };
+const rowFace = n => { const o = {}; for (const k of ROWKEYS) o[k] = n[k] ?? null; return o; };
+const isApproved = t => !!(t.detail && t.detail.Approved);
+const isTouched = t => { if (!t.src) return true; if (isApproved(t)) return true; const f = lineFace(t); return LINEKEYS.some(k => f[k] !== (t.src[k] ?? null)); };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+function stampTracker(d) { // first load: remember what the tracker said
+  d.seen = {};
+  for (const n of Object.values(d.nodes)) { n.src = {id: n.id, parent: n.parent || null, ...rowFace(n)}; d.seen[n.id] = 1; }
+  for (const t of d.tx) { t.src = {id: t.id, ...lineFace(t)}; d.seen[t.id] = 1; for (const a of t.alt || []) d.seen[a] = t.id; delete t.alt; }
+  return d;
+}
+function mergeTracker(d) {
+  const N = S.nodes, F = d.nodes, seen = S.seen = S.seen || {}, did = {added: 0, updated: 0, gone: 0, kept: 0, flagged: 0};
+  // people: the same name is the same person, whatever letter the file uses
+  const pmap = {}, low = s => String(s || '').trim().toLowerCase();
+  for (const [k, nm] of Object.entries(d.settings.people || {})) {
+    const mine = S.settings.people, dflt = 'Person ' + k, hit = Object.keys(mine).find(x => low(mine[x]) === low(nm));
+    if (hit) pmap[k] = hit;
+    else if (nm === dflt) pmap[k] = mine[k] ? k : Object.keys(mine)[0] || k;
+    else if (!mine[k] || mine[k] === dflt) { if (mine[k]) setPersonName(k, nm); else { mine[k] = nm; if (!S.household.done) S.household.members.push({key: k, kind: 'adult'}); } pmap[k] = k; }
+    else { const nk = newKey(S.household.members); mine[nk] = nm; if (!S.household.done) S.household.members.push({key: nk, kind: 'adult'}); pmap[k] = nk; }
+  }
+  // rows: by steady id first, then by kind and name (rows you made in the interview, or an older file)
+  const map = {}, claimed = new Set(), bySrc = new Map(Object.values(N).filter(n => n.src).map(n => [n.src.id, n]));
+  const need = fid => { // the row for a file row, made now if it is not there
+    if (map[fid]) return map[fid];
+    const f = F[fid], parent = need(f.parent), id = N[fid] ? newId('n') : fid;
+    const n = N[id] = {...f, id, parent, children: []}; if (f.person) n.person = pmap[f.person] || f.person;
+    n.src = {id: fid, parent, ...rowFace(f)}; N[parent].children.push(id); seen[fid] = 1;
+    return map[fid] = id;
+  };
+  for (const f of Object.values(F)) {
+    if (f.type === 'section') { map[f.id] = f.id; continue; }
+    if (f.type === 'holder') { const h = Object.values(N).find(n => n.type === 'holder' && n.person === (pmap[f.person] || f.person)); if (h) map[f.id] = h.id; continue; }
+    const kin = n => f.type !== 'subcard' || n.parent === map[f.parent];
+    const n = bySrc.get(f.id) || Object.values(N).find(n => n.type === f.type && !claimed.has(n.id) && !(n.src && F[n.src.id]) && kin(n) && low(n.name) === low(f.name));
+    if (!n) { if (!seen[f.id]) need(f.id); continue; } // a row you deleted comes back only if a new line needs it
+    claimed.add(n.id); map[f.id] = n.id; seen[f.id] = 1;
+    const was = n.src, face = rowFace(f);
+    for (const k of ROWKEYS) {
+      if (was ? (n[k] ?? null) === (was[k] ?? null) : k !== 'name' && !n[k] && face[k]) { if (face[k] == null) delete n[k]; else n[k] = face[k]; }
+    }
+    if (n.promoEnd && !n.promoStart) n.promoStart = f.promoStart || todayISO();
+    if (n.balance || n.minimum) delete n.placeholder;
+    const to = map[f.parent];
+    if (was && to && n.parent === was.parent && to !== n.parent && N[n.parent]) { const c = N[n.parent].children; c.splice(c.indexOf(n.id), 1); N[to].children.push(n.id); n.parent = to; }
+    n.src = {id: f.id, parent: was && n.parent !== was.parent && n.parent !== to ? was.parent : n.parent, ...face};
+  }
+  // lines
+  const by = new Map(S.tx.filter(t => t.src).map(t => [t.src.id, t])), ids = new Set(S.tx.map(t => t.id)), inFile = new Set(d.tx.map(f => f.id)), drop = new Set();
+  const older = S.tx.filter(t => !t.src && !t.auto && /\(imported\)$/.test((t.detail || {}).Recorded || '')); // from a v1 or v2 file
+  const conv = f => { const t = {...f, detail: {...f.detail}}; delete t.alt; delete t.id; for (const k of ['cat', 'card', 'inc', 'debt']) if (t[k]) t[k] = need(t[k]); if (t.who) t.who = pmap[t.who] || t.who; return t; };
+  const follow = (t, f, src) => { for (const k of Object.keys(t)) if (k !== 'id') delete t[k]; Object.assign(t, f, {src}); };
+  const carry = (t, f, src) => { // t keeps what you changed; the rest comes from the file
+    const was = t.src, now = lineFace(t), mine = LINEKEYS.filter(k => now[k] !== (was[k] ?? null)), ok = isApproved(t), at = ok && t.detail.Approved;
+    follow(t, f, src);
+    for (const k of mine) { if (k === 'needs') continue; if (k === 'notes') { if (now.notes) t.detail.Notes = now.notes; else delete t.detail.Notes; } else if (now[k] == null) delete t[k]; else t[k] = now[k]; }
+    if (ok) { t.detail.Approved = at; delete t.needs; delete t.unsure; }
+  };
+  for (const raw of d.tx) {
+    const alts = (raw.alt || []).map(a => by.get(a)).filter(t => t && !inFile.has(t.src.id));
+    let t = by.get(raw.id);
+    if (!t && older.length) { const i = older.findIndex(o => o.date === raw.date && o.kind === raw.kind && o.amount === raw.amount && o.merchant === raw.merchant); if (i >= 0) { t = older.splice(i, 1)[0]; t.src = {id: raw.id, ...lineFace(conv(raw))}; by.set(raw.id, t); } }
+    if (!t && !alts.length && (seen[raw.id] === 1 || (raw.alt || []).some(a => seen[a] === 1))) { seen[raw.id] = 1; for (const a of raw.alt || []) seen[a] = raw.id; continue; } // you deleted it
+    // read only when used: it brings back a deleted category, which a line you moved elsewhere must not do
+    let f0; const f = () => f0 || (f0 = conv(raw)), src = () => ({id: raw.id, ...lineFace(f())});
+    seen[raw.id] = 1; for (const a of raw.alt || []) seen[a] = raw.id;
+    if (!t && alts.length) { // the log line has now shown up on the card: one line, with your approval
+      t = alts.shift(); by.set(raw.id, t); if (isTouched(t)) { carry(t, f(), src()); did.kept++; } else { follow(t, f(), src()); did.updated++; }
+    } else if (t) {
+      if (!isTouched(t)) { const before = JSON.stringify(lineFace(t)); follow(t, f(), src()); if (JSON.stringify(lineFace(t)) !== before) did.updated++; }
+      else {
+        did.kept++; delete t.gone;
+        if (t.amount === 0 && t.src.amount === 0 && raw.amount) { carry(t, f(), src()); } // you noted it before the price was known
+        else {
+          const diff = ['date', 'merchant', 'amount'].filter(k => raw[k] !== t.src[k] && raw[k] !== t[k]);
+          if (diff.length) t.detail = {...t.detail, 'Tracker now says': diff.map(k => k === 'amount' ? fmt(raw[k]) : raw[k]).join(', ')}; else if (t.detail) delete t.detail['Tracker now says'];
+        }
+      }
+    } else { t = {id: ids.has(raw.id) ? newId('t') : raw.id, ...f(), src: src()}; ids.add(t.id); S.tx.push(t); by.set(raw.id, t); did.added++; }
+    for (const a of alts) { // both were here already
+      if (isTouched(a) && !isTouched(t)) { carry(a, f(), src()); drop.add(t.id); by.set(raw.id, a); t = a; }
+      else if (isTouched(a)) { if (a.gone !== 'kept') { a.gone = 'now'; did.flagged++; } }
+      else drop.add(a.id);
+    }
+  }
+  // lines the tracker no longer has
+  for (const t of S.tx) {
+    if (!t.src || inFile.has(t.src.id) || drop.has(t.id)) continue;
+    if (!isTouched(t)) { drop.add(t.id); delete seen[t.src.id]; did.gone++; }
+    else if (t.gone !== 'kept') { if (!t.gone) did.flagged++; t.gone = 'now'; }
+  }
+  S.tx = S.tx.filter(t => !drop.has(t.id));
+  const bits = [did.added ? `${plural(did.added, 'new line')} added` : 'No new lines'];
+  if (did.updated) bits.push(`${did.updated} updated`);
+  if (did.gone) bits.push(`${did.gone} no longer in the tracker, removed`);
+  if (did.kept) bits.push(`${did.kept} you changed or approved, kept`);
+  if (did.flagged) bits.push(`${did.flagged} of yours not in the tracker any more, flagged`);
+  return bits.join('. ') + '.';
+}
+// Loading a file. A file from the tracker importer has no household, so it is added to your sheet. A backup replaces the sheet.
+function takeOver(d) {
+  const old = S; let said = 'Loaded';
+  if (d.sheet && d.sheet.nodes) d = d.sheet; // a daily copy from the Mac
+  snapshot();
+  try {
+    if (!d.household && old && !old.sample) { S = JSON.parse(JSON.stringify(old)); said = mergeTracker(d); }
+    else { if (!d.household) { stampTracker(d); d.settings.theme = old.settings.theme; said = `Loaded ${plural(d.tx.length, 'line')}`; } S = d; }
+    for (const k of ['theme', 'selector', 'period', 'anchor']) if (!S.settings[k]) S.settings[k] = old.settings[k]; // a copy from the Mac has none of these
+    S = migrate(S); syncHolders(); save();
+  } catch (err) { S = old; UNDO.pop(); throw err; }
+  return said;
+}
+function emptyBook() {
+  const N = {}; for (const [id, name] of [['inc', 'Income'], ['cc', 'Credit cards'], ['debt', 'Debt'], ['exp', 'Expenses']]) N[id] = {id, type: 'section', name, children: []};
+  return {version: 2, sample: false, settings: {theme: S.settings.theme, selector: S.settings.selector, period: 'month', anchor: todayISO(), people: {}},
+    household: {title: 'Family budget', filing: '', home: '', members: [], fields: [], changes: [], open: false, done: false}, order: ['inc', 'cc', 'debt', 'exp'], nodes: N, tx: []};
+}
+
+/* ============================================================
+   v2.1: one shared sheet on the Mac
+   With a server address in the page (the "budget-server" tag at the top), the sheet lives there.
+   With none, everything stays in this browser, as before.
+   Two devices: each save says which version it started from. If the sheet has moved on since,
+   the Mac refuses it, and this page merges both sets of changes and saves again.
+   ============================================================ */
+const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+function same(a, b) {
+  if (a === b) return true;
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((x, i) => same(x, b[i]));
+  if (!isObj(a) || !isObj(b)) return false;
+  const has = o => Object.keys(o).filter(k => o[k] !== undefined), ka = has(a);
+  return ka.length === has(b).length && ka.every(k => same(a[k], b[k]));
+}
+const copy = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
+// what an entry of a list is known by
+const entryKey = x => isObj(x) ? (x.id || x.key || x.from || JSON.stringify(x)) : JSON.stringify(x);
+// base = what both started from. A change on one side wins over no change; if both changed the same thing, mine wins.
+function merge3(base, mine, theirs) {
+  if (same(mine, theirs) || same(theirs, base)) return copy(mine);
+  if (same(mine, base)) return copy(theirs);
+  if (mine === undefined) return isObj(theirs) && theirs.id ? copy(theirs) : undefined; // a line changed on one device and deleted on the other is kept
+  if (theirs === undefined) return copy(mine);
+  if (isObj(mine) && isObj(theirs)) {
+    const b = isObj(base) ? base : {}, out = {};
+    for (const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])) { const v = merge3(b[k], mine[k], theirs[k]); if (v !== undefined) out[k] = v; }
+    return out;
+  }
+  if (Array.isArray(mine) && Array.isArray(theirs)) {
+    const idx = l => new Map((Array.isArray(l) ? l : []).map(x => [entryKey(x), x])), B = idx(base), M = idx(mine), T = idx(theirs);
+    const keys = l => [...l.keys()], moved = !same(keys(M).filter(k => B.has(k)), keys(B).filter(k => M.has(k)));
+    const first = moved ? M : T, second = moved ? T : M, out = [];
+    for (const k of [...keys(first), ...keys(second).filter(k => !first.has(k))]) { const v = merge3(B.get(k), M.get(k), T.get(k)); if (v !== undefined) out.push(v); }
+    return out;
+  }
+  return copy(mine);
+}
+function mergeSheets(base, mine, theirs) {
+  const out = merge3(base, mine, theirs), N = out.nodes, from = id => (mine.nodes[id] || theirs.nodes[id] || base.nodes[id]);
+  // a row that still holds something comes back, even if the other device deleted it
+  const want = id => { if (!id || N[id]) return; const n = from(id); if (!n) return; N[id] = {...copy(n), children: []}; want(n.parent); };
+  for (const t of out.tx) want(t[ROWFIELD[t.kind]]), want(t.card);
+  for (const n of Object.values(N)) want(n.parent);
+  const placed = new Set(); // each row sits in its parent's list, once
+  for (const n of Object.values(N)) n.children = (n.children || []).filter(c => N[c] && N[c].parent === n.id && !placed.has(c) && placed.add(c));
+  for (const n of Object.values(N)) if (n.type !== 'section' && !placed.has(n.id) && N[n.parent]) N[n.parent].children.push(n.id);
+  return out;
+}
+
+const SERVER = ((document.querySelector('meta[name="budget-server"]') || {}).content || '').trim().replace(/\/+$/, '');
+const DEV_KEY = 'familyBudgetKit.v2.device';           // this device's own period, date and theme
+const UNSENT = 'familyBudgetKit.v2.unsent.';           // changes that have not reached the Mac; gone once they have
+const ASIDE_KEY = 'familyBudgetKit.v2.setAside';
+const MINE = ['theme', 'selector', 'period', 'anchor']; // settings that stay on each device
+const SYNC = {rev: null, base: null, state: 'loading', ready: false, busy: false, again: false, timer: null, wait: 0, slot: UNSENT + Math.random().toString(36).slice(2, 10)};
+const pack = s => { const o = copy(s); for (const k of MINE) delete o.settings[k]; delete o.household.open; return o; };
+function unpack(o, dev, open) { const s = copy(o); s.settings = {theme: 'light', selector: 'tabs', period: 'month', anchor: todayISO(), people: {}, ...s.settings, ...dev}; migrate(s); s.household.open = !!open; return s; }
+const device = () => Object.fromEntries(MINE.map(k => [k, S.settings[k]]));
+const isDirty = () => SYNC.ready && !!S && !S.sample && !(SYNC.base && same(pack(S), SYNC.base));
+const inUse = () => !!document.querySelector('.sheet,.menu') || !!dragState || !!press || pointerIsDown || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.hh input'));
+
+function saveShared() {
+  store.setItem(DEV_KEY, JSON.stringify(device()));
+  if (!SYNC.ready || S.sample) return;
+  if (!isDirty()) { if (SYNC.state === 'saving') return; clearUnsent(); return; }
+  keepUnsent(); setSync(SYNC.state === 'offline' || SYNC.state === 'signin' ? SYNC.state : 'saving');
+  clearTimeout(SYNC.timer); SYNC.timer = setTimeout(push, 300);
+}
+function keepUnsent() { try { store.setItem(SYNC.slot, JSON.stringify({rev: SYNC.rev, base: SYNC.base, sheet: pack(S), at: new Date().toISOString()})); SYNC.held = true; } catch (_) { SYNC.held = false; } }
+function clearUnsent() { store.removeItem(SYNC.slot); SYNC.held = false; }
+async function talk(path, opts = {}) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  try {
+    const r = await fetch(SERVER + path, {credentials: 'same-origin', cache: 'no-store', signal: c.signal, ...opts});
+    if (r.status === 401 || r.status === 403) return {signin: true};
+    if (!r.ok && r.status !== 409) return {offline: true, code: r.status};
+    return {code: r.status, ...(await r.json())};
+  } catch (_) { return {offline: true}; } finally { clearTimeout(t); }
+}
+function failed(r) {
+  setSync(r.signin ? 'signin' : 'offline', r.code);
+  SYNC.wait = Math.min(60000, (SYNC.wait || 2000) * 2); clearTimeout(SYNC.timer); SYNC.timer = setTimeout(() => SYNC.ready ? sync() : startShared(), SYNC.wait);
+}
+async function sync() { return isDirty() ? push() : pull(); }
+async function push() {
+  if (SYNC.busy) { SYNC.again = true; return; }
+  if (!isDirty()) return;
+  SYNC.busy = true;
+  const sent = pack(S), r = await talk('/sheet', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Budget': '1'}, body: JSON.stringify({base: SYNC.rev || '', sheet: JSON.stringify(sent)})});
+  SYNC.busy = false;
+  if (r.signin || r.offline) return failed(r);
+  SYNC.wait = 0;
+  if (r.code === 409) return adopt(r.sheet ? JSON.parse(r.sheet) : null, r.rev);
+  SYNC.rev = r.rev; SYNC.base = sent; UNDO = UNDO.filter(u => !/"sample":true/.test(u)); // the sample cannot be undone back into a shared sheet
+  if (isDirty()) { keepUnsent(); SYNC.again = false; return push(); }
+  SYNC.again = false; clearUnsent(); setSync('saved');
+}
+async function pull() {
+  if (SYNC.busy || !SYNC.ready) return;
+  SYNC.busy = true; const r = await talk('/sheet?have=' + encodeURIComponent(SYNC.rev || '')); SYNC.busy = false;
+  if (r.signin || r.offline) return failed(r);
+  SYNC.wait = 0;
+  if (!r.same && (r.sheet || SYNC.rev)) return adopt(r.sheet ? JSON.parse(r.sheet) : null, r.rev);
+  if (isDirty()) return push();
+  setSync('saved');
+}
+// take in the Mac's newer version, keeping what changed here. Never under an open form or a finger.
+function adopt(theirs, rev) {
+  if (!theirs) { SYNC.rev = null; SYNC.base = null; return push(); } // the Mac has no sheet: give it this one
+  if (inUse()) { clearTimeout(SYNC.timer); SYNC.timer = setTimeout(() => adopt(theirs, rev), 400); return; }
+  const mine = pack(S), dev = device(), open = S.household.open;
+  let next;
+  if (S.sample) { next = theirs; UNDO = []; }
+  else if (!SYNC.base) { // two separate sheets, never joined: the Mac's stays, this one is put aside
+    try { store.setItem(ASIDE_KEY, JSON.stringify(S)); } catch (_) {}
+    next = theirs; UNDO = []; setTimeout(() => toast('Your home computer already had a sheet, so that one is shown. The one made here is set aside: Settings, Data.'), 0);
+  } else {
+    next = mergeSheets(SYNC.base, mine, theirs);
+    UNDO = UNDO.map(u => { const s = JSON.parse(u); return JSON.stringify(unpack(mergeSheets(mine, pack(s), next), Object.fromEntries(MINE.map(k => [k, s.settings[k]])), s.household.open)); }); // Undo takes back your step, not the other device's
+  }
+  S = unpack(next, dev, open); SYNC.base = theirs; SYNC.rev = rev;
+  render({scrollY: window.scrollY});
+  if (isDirty()) { keepUnsent(); push(); } else { clearUnsent(); setSync('saved'); }
+}
+async function startShared() {
+  setSync('loading');
+  const r = await talk('/sheet');
+  if (r.signin || r.offline) { SYNC.ready = false; return failed(r); }
+  SYNC.wait = 0; let dev = {}; try { dev = JSON.parse(store.getItem(DEV_KEY)) || {}; } catch (_) {}
+  const theirs = r.sheet ? JSON.parse(r.sheet) : null, left = [];
+  try { for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k && k.startsWith(UNSENT)) left.push([k, store.getItem(k)]); } } catch (_) {}
+  let sheetNow = theirs, base = theirs;
+  for (const [, v] of left) { // changes an earlier visit could not send
+    try {
+      const u = JSON.parse(v);
+      if (!sheetNow) { sheetNow = u.sheet; } else if (u.base) sheetNow = mergeSheets(u.base, u.sheet, sheetNow); else if (!same(u.sheet, sheetNow)) store.setItem(ASIDE_KEY, JSON.stringify(unpack(u.sheet, dev)));
+    } catch (_) {}
+  }
+  if (sheetNow) S = unpack(sheetNow, dev);
+  else { let own = null; try { own = JSON.parse(store.getItem(KEY)); } catch (_) {} S = own && own.nodes && !own.sample ? migrate(own) : migrate(sampleData()); Object.assign(S.settings, dev); }
+  SYNC.rev = theirs ? r.rev : null; SYNC.base = base; SYNC.ready = true; SYNC.state = 'saved';
+  if (isDirty()) keepUnsent();
+  for (const [k, v] of left) if (store.getItem(k) === v) store.removeItem(k); // now held under this visit's own name
+  render(); if (isDirty()) { setSync('saving'); push(); } else setSync('saved');
+  openFromAddress();
+}
+const SYNCTEXT = {
+  loading: ['Getting your sheet from your home computer…', ''],
+  saving: ['Saving to your home computer…', ''],
+  saved: ['Saved on your home computer', ''],
+  offline: ['Can\'t reach your home computer.', 'Try again'],
+  signin: ['This device isn\'t let in any more. Reload the page and type the code.', 'Try again'],
+};
+function setSync(state, code) { SYNC.state = state; SYNC.code = code; paintSync(); }
+function paintSync() {
+  if (!SERVER) return;
+  let el = $('#sync'); if (!el) { el = document.createElement('div'); el.id = 'sync'; el.setAttribute('role', 'status'); document.body.insertBefore(el, $('#app')); }
+  const bad = SYNC.state === 'offline' || SYNC.state === 'signin', [said, act] = SYNCTEXT[SYNC.state], text = SYNC.state === 'offline' && SYNC.code ? `Your home computer answered with an error (${SYNC.code}).` : said, waiting = bad && isDirty();
+  el.className = bad ? 'bad' : SYNC.state;
+  const say = S && S.sample && SYNC.ready && !bad ? 'Sample numbers. Nothing is saved on your home computer until the sheet is yours.' : waiting ? `${text} Your last changes are NOT on your home computer yet. ${SYNC.held && SAVES ? 'They are kept on this device and sent when it answers.' : 'Keep this page open until they are.'}` : text;
+  el.innerHTML = `<span>${esc(say)}</span>${act ? `<button type="button">${act}</button>` : ''}`;
+  const b = $('button', el); if (b) b.onclick = () => { clearTimeout(SYNC.timer); SYNC.wait = 0; SYNC.ready ? sync() : startShared(); };
+  if (!SYNC.ready && !S) $('#app').innerHTML = '';
+}
+
+/* ============================================================
+   v2: the interview
+   ============================================================ */
+// step, key, name, row type, group, how often ('' = everyday spending with a monthly budget)
+const CATALOG = [
+  ['home', 'rent', 'Rent', 'category', 'Housing', 'monthly'], ['home', 'mortgage', 'Mortgage', 'debt', '', 'monthly'],
+  ['home', 'homeins', 'Home insurance / property tax', 'category', 'Housing', 'yearly'], ['home', 'rentins', 'Renters insurance', 'category', 'Housing', 'monthly'],
+  ['home', 'hoa', 'HOA or condo fee', 'category', 'Housing', 'monthly'], ['home', 'repairs', 'Home repairs', 'category', 'Housing', ''],
+  ['util', 'electric', 'Electricity', 'category', 'Utilities', 'monthly'], ['util', 'water', 'Water / sewer / trash', 'category', 'Utilities', 'monthly'],
+  ['util', 'gas', 'Gas / heating', 'category', 'Utilities', 'monthly'], ['util', 'internet', 'Internet', 'category', 'Utilities', 'monthly'],
+  ['util', 'phone', 'Phone', 'category', 'Utilities', 'monthly'], ['util', 'security', 'Home security', 'category', 'Utilities', 'monthly'],
+  ['car', 'carpay', 'Car payment', 'debt', '', 'monthly'], ['car', 'carins', 'Car insurance', 'category', 'Transportation', 'monthly'],
+  ['car', 'fuel', 'Fuel', 'category', 'Transportation', ''], ['car', 'carfix', 'Car maintenance', 'category', 'Transportation', ''],
+  ['car', 'carreg', 'Car registration', 'category', 'Transportation', 'yearly'], ['car', 'transit', 'Bus, train, parking and tolls', 'category', 'Transportation', ''],
+  ['food', 'groceries', 'Groceries', 'category', 'Food', ''], ['food', 'eatout', 'Eating out', 'category', 'Food', ''],
+  ['food', 'supplies', 'Household supplies', 'category', 'Everyday', ''], ['food', 'clothing', 'Clothing', 'category', 'Everyday', ''],
+  ['food', 'fun', 'Recreation', 'category', 'Everyday', ''], ['food', 'gifts', 'Gifts', 'category', 'Everyday', ''], ['food', 'misc', 'Miscellaneous', 'category', 'Everyday', ''],
+  ['fam', 'tuition', 'Tuition', 'category', 'Family', 'monthly'], ['fam', 'care', 'Childcare', 'category', 'Family', 'monthly'],
+  ['fam', 'kidstuff', 'Kids: clothes and supplies', 'category', 'Family', ''], ['fam', 'kidact', 'Kids activities', 'category', 'Family', 'monthly'],
+  ['fam', 'support', 'Child support or alimony paid', 'category', 'Family', 'monthly'], ['fam', 'pets', 'Pets', 'category', 'Family', ''],
+  ['health', 'healthins', 'Health insurance (not taken from pay)', 'category', 'Health', 'monthly'], ['health', 'lifeins', 'Life insurance', 'category', 'Health', 'monthly'],
+  ['health', 'medicine', 'Medicine', 'category', 'Health', ''], ['health', 'doctor', 'Doctor / dental', 'category', 'Health', ''],
+  ['subs', 'streaming', 'Streaming', 'category', 'Subscriptions', 'monthly'], ['subs', 'apps', 'Apps / software / memberships', 'category', 'Subscriptions', 'monthly'],
+  ['subs', 'gym', 'Gym membership', 'category', 'Subscriptions', 'monthly'], ['subs', 'giving', 'Giving to church or charity', 'category', 'Giving', 'monthly'],
+  ['subs', 'saving', 'Money moved to savings', 'category', 'Savings', 'monthly'],
+  ['loans', 'student', 'Student loan', 'debt', '', 'monthly'], ['loans', 'personal', 'Personal loan', 'debt', '', 'monthly'],
+  ['loans', 'heloc', 'Home equity line', 'debt', '', 'monthly'], ['loans', 'medical', 'Medical bill plan', 'debt', '', 'monthly'],
+  ['income', 'biz', 'Business 1', 'income', '', ''], ['income', 'ss', 'Social Security or pension', 'income', '', 'monthly'],
+  ['income', 'supportin', 'Child support or alimony received', 'income', '', 'monthly'], ['income', 'rentin', 'Rent received', 'income', '', 'monthly'],
+  ['income', 'giftsin', 'Gifts / donations', 'income', '', ''], ['income', 'otherin', 'Other', 'income', '', ''],
+].map(([step, key, name, type, group, every]) => ({step, key, name, type, group, every}));
+const STEPS = [
+  ['who', 'Your household', 'Who lives here, and how do you file taxes?'],
+  ['home', 'Home', 'Where do you live?'],
+  ['util', 'Utilities', 'Tap the ones you pay. They repeat every month unless you change that.'],
+  ['car', 'Getting around', 'Tap what you pay for.'],
+  ['food', 'Food and everyday', 'Tap what you want to track. A rough monthly amount is fine.'],
+  ['fam', 'Family and pets', 'Tap what fits.'],
+  ['health', 'Health and insurance', 'Tap what you pay yourself.'],
+  ['subs', 'Subscriptions, giving, savings', 'Tap what fits.'],
+  ['loans', 'Loans and cards', 'Tap the loans you are paying off, then add your credit cards.'],
+  ['income', 'Money coming in', 'Tap each kind. Use the amount after taxes.'],
+  ['done', 'Check and finish', ''],
+];
+const ADDKINDS = {bill: ['Repeating bill', 'category', 'monthly'], budget: ['Everyday spending', 'category', ''], loan: ['Loan or debt', 'debt', 'monthly'], income: ['Money coming in', 'income', 'monthly'], note: ['Just a note', '', '']};
+const STEPGROUP = {home: 'Housing', util: 'Utilities', car: 'Transportation', food: 'Everyday', fam: 'Family', health: 'Health', subs: 'Subscriptions'};
+let D = null; // the interview's answers so far; nothing changes in the sheet until Finish
+
+const bookMark = () => { let h = 0; const s = S.sample ? 'sample' : JSON.stringify([S.nodes, S.household.members, S.settings.people]); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
+const dName = m => D.names[m.key] || '';
+const jobDefs = () => D.members.filter(m => m.kind === 'adult').map(m => ({step: 'income', key: 'job:' + m.key, name: `${dName(m) || 'Adult'}'s job`, type: 'income', group: '', every: 'biweekly'}));
+const allDefs = () => [...jobDefs(), ...CATALOG, ...D.extra];
+function newDraft() {
+  const fresh = S.sample, h = S.household;
+  D = {mark: bookMark(), step: 0, fresh, title: fresh ? 'Family budget' : h.title, filing: fresh ? '' : h.filing || '', home: fresh ? '' : h.home || '',
+    members: fresh ? [{key: 'A', kind: 'adult'}] : h.members.map(m => ({...m})), names: {}, fields: fresh ? [] : h.fields.map(f => ({...f})), items: {}, extra: [], cards: []};
+  for (const m of D.members) D.names[m.key] = fresh ? 'Person ' + m.key : personName(m.key);
+  if (fresh) return;
+  const rows = Object.values(S.nodes).filter(n => ROWKIND[n.type] && n.type !== 'card'), used = new Set();
+  const take = (def, n) => {
+    used.add(n.id);
+    const every = n.rec ? n.rec.every : (!h.done && (def.step === 'util' || def.type === 'debt') && def.every) || 'none';
+    const base = n.type === 'debt' ? n.minimum : n.budget;
+    const amount = n.rec ? n.rec.amount : every === 'none' ? base : knownAmount(n, every);
+    // a loan row with nothing owed, no payment and no lines is only an empty slot
+    const live = !!n.rec || !(n.type === 'debt' && !n.balance && !n.minimum && !S.tx.some(t => t.debt === n.id));
+    D.items[def.key] = {on: live, was: live, node: n.id, every, amount: dollars(amount), date: n.rec ? n.rec.anchor : '', balance: dollars(n.balance)};
+  };
+  for (const def of [...jobDefs(), ...CATALOG]) { const n = rows.find(n => !used.has(n.id) && n.iv === def.key) || rows.find(n => !used.has(n.id) && !n.iv && n.type === def.type && n.name.trim().toLowerCase() === def.name.toLowerCase()); if (n) take(def, n); }
+  for (const n of rows) if (!used.has(n.id)) {
+    const g = n.type === 'category' ? S.nodes[n.parent].name : '';
+    const step = n.type === 'income' ? 'income' : n.type === 'debt' ? 'loans' : (Object.entries(STEPGROUP).find(([, v]) => v === g) || ['food'])[0];
+    const def = {step, key: 'x:' + n.id, name: n.name, type: n.type, group: g, every: ''}; D.extra.push(def); take(def, n);
+  }
+}
+function saveDraft() { store.setItem(DRAFT_KEY, JSON.stringify(D)); }
+function openInterview() {
+  let back = null; try { back = JSON.parse(store.getItem(DRAFT_KEY)); } catch (_) {}
+  if (back && back.mark === bookMark()) { D = back; ivRender(); if (D.step) toast('Picked up where you left off'); }
+  else { newDraft(); ivRender(); }
+}
+const itemOf = def => D.items[def.key] || (D.items[def.key] = {on: false, every: def.every || 'none', amount: '', date: '', balance: ''});
+function itemHTML(def) {
+  const it = itemOf(def), k = esc(def.key), rep = it.every !== 'none';
+  let h = `<div class="it ${it.on ? 'on' : ''}"><button type="button" data-it="${k}" aria-pressed="${it.on}"><span class="ck">${it.on ? '&#10003;' : ''}</span><span>${esc(def.name)}</span></button>`;
+  if (it.on) h += `<div class="itf">${F(rep ? (def.type === 'income' ? 'Take-home each time' : 'Amount each time') : def.type === 'income' ? 'Amount varies' : 'Monthly budget', `${k}|amount`, it.amount, 'number', `step="0.01" min="0" inputmode="decimal" placeholder="Not sure" ${!rep && def.type === 'income' ? 'disabled' : ''}`)}
+    <label class="field"><span>How often</span>${freqSelect(k + '|every', it.every)}</label>
+    ${rep ? F((def.type === 'income' ? 'Any payday' : 'Any due date') + (needsDate(it.every) ? '' : ' (or the 1st)'), `${k}|date`, it.date, 'date') : ''}${def.type === 'debt' ? F('Still owed (optional)', `${k}|balance`, it.balance, 'number', 'step="0.01" min="0" inputmode="decimal"') : ''}</div>`;
+  return h + '</div>';
+}
+// what the answers add up to per month, in whole cents
+function draftTotals() {
+  let inn = 0, out = 0, unknown = 0, repeats = 0, rows = 0; const undated = [];
+  for (const def of allDefs()) {
+    const it = D.items[def.key]; if (!it || !it.on) continue;
+    const rep = it.every !== 'none', c = Math.max(0, cents(it.amount || 0)), m = rep ? monthlyOf(c, it.every) : def.type === 'income' ? 0 : c;
+    rows++; if (rep && needsDate(it.every) && !it.date) undated.push(def); else if (rep) { repeats++; if (!c) unknown++; }
+    if (def.type === 'income') inn += m; else out += m;
+  }
+  return {inn, out, unknown, repeats, rows, undated};
+}
+function ivRender(keepScroll) {
+  const [id, title, q] = STEPS[D.step], old = document.querySelector('.sheet.iv'), top = keepScroll && old ? old.scrollTop : 0;
+  let h = `<div class="prog" role="progressbar" aria-valuemin="1" aria-valuemax="${STEPS.length}" aria-valuenow="${D.step + 1}"><i style="width:${(D.step + 1) / STEPS.length * 100}%"></i></div>${q ? `<p class="q">${q}</p>` : ''}`;
+  if (id === 'who') {
+    const hint = filingHint(D.members, D.filing);
+    h += `<div class="card">${membersHTML(D.members, dName, new Set(D.fresh ? [] : S.household.members.map(m => m.key)))}</div>${D.fresh ? '' : '<p class="small">To remove someone who is already here, close this and use Edit people.</p>'}${filingHTML(D.filing)}${hint ? `<div class="hint">${esc(hint)}</div>` : ''}<p class="small">Filing type is a note for your records. It does not change any total.</p><h4>Your own details</h4><div class="inl"><span class="k">Sheet</span><input data-f="title" value="${esc(D.title)}" aria-label="Name of this sheet"></div>${fieldRows(D.fields, 'f')}`;
+  } else if (id === 'done') {
+    const t = draftTotals(), net = t.inn - t.out;
+    h += `<div class="card"><div class="kv"><span>Household</span><span>${countsText(D.members)}</span></div><div class="kv"><span>Filing type</span><span>${filingName(D.filing)}</span></div><div class="kv"><span>Rows chosen</span><span>${t.rows}, ${t.repeats} repeating</span></div></div>
+      <div class="card"><div class="kv"><span>Money in, average month</span><span>${fmt(t.inn)}</span></div><div class="kv"><span>Bills, loans and budgets</span><span>${fmt(-t.out)}</span></div><div class="kv"><span><b>Left over</b></span><span class="${net >= 0 ? 'pos' : 'negc'}"><b>${fmt(net)}</b></span></div></div>
+      ${t.unknown ? `<div class="hint">${t.unknown} repeating row${t.unknown === 1 ? ' has' : 's have'} no amount yet. ${t.unknown === 1 ? 'It shows' : 'They show'} as $0.00 with a red dot until you fill ${t.unknown === 1 ? 'it' : 'them'} in.</div>` : ''}
+      ${t.undated.length ? `<div class="hint">These need a due date or payday before they can repeat: ${t.undated.map(d => `<button type="button" class="lnk" data-goto="${STEPS.findIndex(s => s[0] === d.step)}">${esc(d.name)}</button>`).join(', ')}. If you finish now, they are added without repeating.</div>` : ''}
+      <p class="small">${D.fresh ? 'Finishing replaces the sample numbers with your own sheet.' : 'Finishing updates your sheet. No past lines are deleted. A row you turned off is paused if it has past lines, and removed if it has none.'} You can undo right after, and change any answer later.</p>`;
+  } else {
+    if (id === 'home') h += `<div class="pick" style="margin-bottom:14px">${HOMES.map(([k, l]) => `<button type="button" data-home="${k}" class="${D.home === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    h += allDefs().filter(x => x.step === id).map(itemHTML).join('');
+    if (id === 'loans') {
+      const have = D.fresh ? [] : Object.values(S.nodes).filter(n => n.type === 'card');
+      h += `<h4>Credit cards</h4>${have.map(n => `<div class="kv"><span>${esc(n.name)}${n.last4 ? ' ••' + esc(n.last4) : ''}</span><span class="small">already in your sheet</span></div>`).join('')}
+        ${D.cards.map((c, i) => `<div class="card"><div class="itf" style="padding:0">${F('Card name', `card|${i}|name`, c.name)}<label class="field"><span>Whose card</span><select name="card|${i}|who">${D.members.filter(m => m.kind === 'adult').map(m => `<option value="${m.key}" ${c.who === m.key ? 'selected' : ''}>${esc(dName(m))}</option>`).join('')}</select></label>${F('Balance now', `card|${i}|balance`, c.balance, 'number', 'step="0.01" min="0" inputmode="decimal"')}${F('Credit limit', `card|${i}|limit`, c.limit, 'number', 'step="0.01" min="0" inputmode="decimal"')}</div><button type="button" class="close" data-delcard="${i}">Remove</button></div>`).join('')}
+        <button type="button" class="addf" data-addcard="1">+ Add a credit card</button><p class="small">No card numbers here. You can add the last 4 digits later if you want them.</p>`;
+    }
+  }
+  if (id !== 'done') h += `<div id="adder"><button type="button" class="addf" data-adder="1">+ Add field</button></div>`;
+  h += `<div class="ivnav">${D.step ? '<button type="button" data-nav="-1">Back</button>' : ''}<button type="button" class="primary" data-nav="1">${id === 'done' ? 'Finish' : 'Next'}</button></div>`;
+  const el = sheet(title, `<form class="ivf" autocomplete="off">${h}</form>`, wireInterview);
+  el.classList.add('iv'); el.scrollTop = top;
+  saveDraft();
+}
+function wireInterview(el) {
+  const id = STEPS[D.step][0], again = () => ivRender(true);
+  el.querySelector('form').onsubmit = ev => ev.preventDefault();
+  $('.close', el).textContent = 'Save for later';
+  el.addEventListener('input', e => {
+    const f = e.target.dataset.f, nm = e.target.name, v = e.target.value;
+    if (f) { const [k, x] = f.split(':'); if (k === 'title') D.title = v; if (k === 'm') D.names[x] = v; if (k === 'fl' || k === 'fv') { const q = D.fields.find(y => y.id === x); if (q) q[k === 'fl' ? 'label' : 'value'] = v; } }
+    else if (nm && nm.includes('|')) { const p = nm.split('|'); if (p[0] === 'card') D.cards[Number(p[1])][p[2]] = v; else D.items[p[0]][p[1]] = v; if (p[1] === 'every') again(); }
+    saveDraft();
+  });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+    if (d.it) { const it = D.items[d.it]; it.on = !it.on; again(); const f = it.on && document.querySelector(`.iv [name="${CSS.escape(d.it + '|amount')}"]`); if (f && !f.disabled) f.focus({preventScroll: true}); }
+    else if (d.more) { const [m, nm] = addMember(D.members, d.more, dName); D.names[m.key] = nm; again(); }
+    else if (d.less || d.gone) { const m = d.gone ? D.members.find(x => x.key === d.gone) : D.members.filter(x => x.kind === d.less).pop(); D.members.splice(D.members.indexOf(m), 1); if (D.items['job:' + m.key]) D.items['job:' + m.key].on = false; again(); }
+    else if (d.filing !== undefined) { D.filing = d.filing; again(); }
+    else if (d.delfield) { D.fields = D.fields.filter(f => f.id !== d.delfield); again(); }
+    else if (d.home) {
+      D.home = d.home; const set = (k, on) => { itemOf(CATALOG.find(c => c.key === k)).on = on; };
+      set('rent', d.home === 'rent'); set('rentins', d.home === 'rent'); set('mortgage', d.home === 'mortgage'); set('homeins', d.home === 'mortgage' || d.home === 'own'); again();
+    }
+    else if (d.addcard) { const a = D.members.find(m => m.kind === 'adult'); D.cards.push({name: 'Card ' + (D.cards.length + 1), who: a.key, balance: '', limit: ''}); again(); }
+    else if (d.delcard) { D.cards.splice(Number(d.delcard), 1); again(); }
+    else if (d.goto) { D.step = Number(d.goto); ivRender(); }
+    else if (d.adder) showAdder(el, id);
+    else if (d.nav) { if (id === 'done' && d.nav === '1') return finishInterview(); D.step += Number(d.nav); ivRender(); }
+  });
+}
+function showAdder(el, id) {
+  const first = id === 'who' ? 'note' : id === 'income' ? 'income' : id === 'loans' ? 'loan' : id === 'food' ? 'budget' : 'bill';
+  let kind = first; const box = $('#adder', el);
+  box.innerHTML = `<div class="card">${F('Name of field', 'newname', '')}<div class="pick" style="margin-bottom:12px">${Object.entries(ADDKINDS).map(([k, x]) => `<button type="button" data-kind="${k}" class="${k === kind ? 'on' : ''}">${x[0]}</button>`).join('')}</div><div class="actions" style="margin-top:0"><button type="button" id="addno">Cancel</button><button type="button" class="primary" id="addyes">Add</button></div></div>`;
+  const inp = $('[name=newname]', box); inp.focus(); box.scrollIntoView({block: 'nearest'});
+  box.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { kind = b.dataset.kind; box.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#addno', box).onclick = () => ivRender(true);
+  const add = () => {
+    const name = inp.value.trim(); if (!name) { inp.focus(); return; }
+        if (kind === 'note') { D.fields.push({id: newId('f'), label: name, value: ''}); if (id !== 'who') toast(`${name} added under Your own details, on the first page`); }
+    else {
+      const [, type, every] = ADDKINDS[kind], step = type === 'income' ? 'income' : type === 'debt' && id !== 'home' && id !== 'car' ? 'loans' : id === 'who' || (type === 'category' && !STEPGROUP[id]) ? 'food' : id;
+      const def = {step, key: newId('x:'), name, type, group: type === 'category' ? STEPGROUP[step] : '', every};
+      D.extra.push(def); itemOf(def).on = true;
+      if (step !== id) toast(`${name} added on the page "${STEPS.find(s => s[0] === step)[1]}"`);
+    }
+    ivRender(true);
+  };
+  $('#addyes', box).onclick = add; inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); add(); } };
+}
+function finishInterview() {
+  snapshot();
+  const defs = allDefs(), first = !S.household.done;
+  if (D.fresh) S = emptyBook();
+  const h = S.household; const uid = newId;
+  const before = new Map(h.members.map(m => [m.key, personName(m.key)])), filedAs = h.filing || '';
+  for (const m of D.members) { if (before.has(m.key)) setPersonName(m.key, dName(m)); else { S.settings.people[m.key] = dName(m).trim() || 'Person ' + m.key; if (!first) logChange(`${S.settings.people[m.key]} joined the household`); } }
+  for (const [k, nm] of before) if (!D.members.some(m => m.key === k)) logChange(`${nm} left the household`);
+  h.members = D.members.map(m => ({...m})); h.title = D.title.trim() || 'Family budget'; h.home = D.home; h.filing = D.filing;
+  h.fields = D.fields.filter(f => f.label.trim() || f.value.trim()).map(f => ({...f}));
+  if (!first && filedAs !== D.filing) logChange(`Filing type: ${filingName(D.filing)}`);
+  syncHolders();
+  let paused = 0, removed = 0;
+  for (const def of defs) {
+    const it = D.items[def.key]; if (!it) continue;
+    let n = it.node && S.nodes[it.node];
+    if (!it.on) {
+      if (!n || !it.was) continue;
+      if (S.tx.some(t => t[ROWFIELD[t.kind]] === n.id)) { if (n.rec && !pausedNow(n.rec)) { setPaused(n, true); paused++; } }
+      else { const sib = S.nodes[n.parent].children; sib.splice(sib.indexOf(n.id), 1); delete S.nodes[n.id]; removed++; }
+      continue;
+    }
+    if (!n) {
+      let parent = def.type === 'income' ? 'inc' : 'debt';
+      if (def.type === 'category') {
+        parent = S.nodes.exp.children.find(g => S.nodes[g].name.toLowerCase() === def.group.toLowerCase());
+        if (!parent) { parent = uid('g'); S.nodes[parent] = {id: parent, parent: 'exp', type: 'group', name: def.group, children: []}; S.nodes.exp.children.push(parent); }
+      }
+      const id = uid('n');
+      n = S.nodes[id] = {id, parent, type: def.type, name: def.name, children: [], iv: def.key};
+      if (def.type === 'category') n.budget = 0; if (def.type === 'debt') Object.assign(n, {balance: 0, rate: 0, minimum: 0});
+      S.nodes[parent].children.push(id);
+    } else if (!n.iv) n.iv = def.key;
+    const c = Math.max(0, cents(it.amount || 0)), rep = it.every !== 'none';
+    if (c && def.type === 'category') n.budget = rep ? monthlyOf(c, it.every) : c;
+    if (def.type === 'debt') { if (c) n.minimum = rep ? monthlyOf(c, it.every) : c; if (it.balance !== '') n.balance = Math.max(0, cents(it.balance)); if (n.balance || c) delete n.placeholder; }
+    if (it.node && !it.was && n.rec && pausedNow(n.rec)) setPaused(n, false);
+    setRepeat(n, {every: needsDate(it.every) && !it.date ? 'none' : it.every, amount: c, anchor: it.date || monthStart()});
+  }
+  for (const c of D.cards) {
+    const hold = S.nodes.cc.children.find(id => S.nodes[id].person === c.who) || S.nodes.cc.children[0], id = uid('c');
+    S.nodes[id] = {id, parent: hold, type: 'card', name: c.name.trim() || 'Card', last4: '', limit: Math.max(0, cents(c.limit || 0)), balance: Math.max(0, cents(c.balance || 0)), rate: 0, children: [], iv: 'card'}; S.nodes[hold].children.push(id);
+  }
+  if (!first) logChange('Interview answers updated');
+  h.done = true; h.open = false; S.settings.period = 'month'; S.settings.anchor = todayISO();
+  if (D.fresh) { OPEN.clear(); saveOpen(); }
+  store.removeItem(DRAFT_KEY); D = null;
+  save(); closeAll(); render(); window.scrollTo(0, 0);
+  toast(first ? 'Your sheet is ready' : `Updated.${paused ? ` ${paused} paused.` : ''}${removed ? ` ${removed} removed.` : ''}`, true);
+}
+
+/* ============================================================
+   v2.2: people
+   Two buttons bring a partner in, and either can be hidden. Edit opens a page for each person.
+   Which buttons are hidden, and the step you are on, are remembered on this device only.
+   Removing someone here changes this sheet. It can't take a page or a copy off their devices,
+   so the page asks about that first.
+   ============================================================ */
+const PARTNER_KEY = 'familyBudgetKit.v2.partner';
+const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+// shared: one sheet on a home server. web: the page has a web address. file: opened from a folder on this computer.
+const PLACE = SERVER ? 'shared' : /^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.hostname) ? 'web' : 'file';
+const pageLink = () => new URL('./', location.origin + location.pathname).href;
+const SEND = `<div class="pick"><button type="button" data-g="send">Send the address</button></div>`;
+const BACKUP = `<div class="pick"><button type="button" data-g="backup">Save a copy of the sheet</button></div>`;
+const TWO = 'Two copies don\'t stay in step. What you change on one never reaches the other. For one shared sheet, you need a home server.';
+const LETIN = ['Before you let them in', ['There is one code for your home server. Whoever has it sees your whole dashboard, not only Money. That includes who you keep surprises from.', 'Fine with that? Invite them to your private network, then give them the code: on the dashboard, open Settings and tap <b>Let in another device</b>.', 'Not fine with that? Use the clean kit and a copy of the sheet instead. A sign-in that opens only Money isn\'t built yet.']];
+const HOME = ['Put it on their Home Screen', ['iPhone: open it in Safari, tap Share, then <b>Add to Home Screen</b>.', 'Android: open it in Chrome, tap the menu, then <b>Add to Home screen</b>.', 'From now on, open it from that icon.']];
+const LOAD = where => ['Load the copy', [`On their ${where}, open Money, tap the gear, then <b>Load a file</b>.`, 'Pick the file you sent.', 'Check that the big number at the top matches yours for the same month.'], '', TWO];
+const GUIDES = {
+  phone: {icon: ICON('<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>'), name: "Put this on my partner's phone", steps: {
+    shared: [LETIN, ['Open it on their phone', ['Send them the address.', 'They open it and type the code once.'], SEND], HOME, ['See that it works', ['Change something small on one phone, then look at the other.', 'It should show up within a minute.'], '', 'You both see and change the same sheet.']],
+    web: [['Open it on their phone', ['Send them the address.', 'They open it in Safari or Chrome.'], SEND], [HOME[0], HOME[1], '', 'Do this before anything else. Numbers put in before the icon may not carry over to it.'], ['Send a copy of the sheet', ['Tap the button to save the file.', 'Send it with AirDrop or Quick Share. It holds your money details, so skip email.'], BACKUP], LOAD('phone')],
+    file: [['Give the page a home', ['Right now this page is in a folder on your computer, and a phone can\'t open it from there.', 'A home server fixes that. It is a computer that stays on, so phones can reach the page.', 'Copy the prompt and give it to an AI that can work on your computer.'], '<div class="pick"><button type="button" data-g="prompt">Copy the prompt</button></div>', 'No server? Use the computer button instead. It works today.'], ['Open it on their phone', ['When the server is running, open this page at its new address.', 'Then tap this button again. The steps change to fit.']]]}},
+  computer: {icon: ICON('<rect x="4" y="4.500" width="16" height="11" rx="2"/><path d="M2 19.500h20"/>'), name: "Set this up on my partner's computer", steps: {
+    shared: [LETIN, ['Open it on their computer', ['Send them the address.', 'They open it, type the code once and bookmark it.'], SEND], ['See that it works', ['Change something small on one computer, then look at the other.', 'It should show up within a minute.'], '', 'You both see and change the same sheet.']],
+    file: [['Give them a clean kit', ['Use the original zip you got, not your own folder. Yours has your settings in it.', 'On their computer, double-click the zip, then open <b>index.html</b>.']], ['Send a copy of the sheet', ['Tap the button to save the file.', 'Carry it over with AirDrop or a USB stick. It holds your money details, so skip email.'], BACKUP], LOAD('computer')]}}
+};
+GUIDES.computer.steps.web = [['Open it on their computer', ['Send them the address.', 'They open it and bookmark it. Always the same browser: the numbers are kept in it.'], SEND], ['Send a copy of the sheet', ['Tap the button to save the file.', 'Send it with AirDrop or carry it on a USB stick. It holds your money details, so skip email.'], BACKUP], LOAD('computer')];
+// The words of the prompt are the page "Money for two" in the Prompts folder. This only names it. Alone, without the kit beside it, the page says so.
+const ASKTWO = () => ({hey: "Hey. Please help me put my household's money page on a home server, so my partner and I can both use it from our phones.", page: 'Money for two', also: ['Every module', 'Home server'], choices: [['Page', 'modules/money/index.html in the kit folder'], ...Places.basics()]});
+async function copyAsk(note) { if (!window.Places) { note.textContent = 'HEADS UP: this page is on its own here, without the kit, so it can\'t write the prompt. Open Money from the dashboard.'; return; } await Places.copy(ASKTWO, note, $('#asktext')); }
+
+const partner = () => { try { const o = JSON.parse(store.getItem(PARTNER_KEY)); if (isObj(o)) return o; } catch (_) {} return {}; };
+const guideState = id => { const o = partner()[id] || {}, n = GUIDES[id].steps[PLACE].length; return {step: o.step > 0 && o.step < n ? o.step : 0, done: !!o.done, hidden: !!o.hidden}; };
+function setGuide(id, change) { const all = partner(); all[id] = {...guideState(id), ...change}; store.setItem(PARTNER_KEY, JSON.stringify(all)); }
+function hideGuide(id, hidden) { setGuide(id, {hidden}); closeAll(); render({scrollY: window.scrollY}); toast(hidden ? 'Hidden. To bring it back: Settings, Household.' : 'The button is back'); }
+
+function peopleHTML() {
+  let h = '';
+  for (const [id, g] of Object.entries(GUIDES)) {
+    const o = guideState(id), n = g.steps[PLACE].length; if (o.hidden) continue;
+    h += `<div class="pb"><button type="button" class="pgo" data-guide="${id}">${g.icon}<span>${esc(g.name)}<small>${o.done ? '&#10003; Done. Tap to see the steps again.' : o.step ? `Step ${o.step + 1} of ${n}. Tap to carry on.` : `${n} short steps`}</small></span></button>${o.done ? `<button type="button" class="phide" data-hide="${id}" aria-label="Hide: ${esc(g.name)}">Hide</button>` : ''}</div>`;
+  }
+  return `<div class="ppl">${h}<div class="pb"><button type="button" class="pgo" data-people="1">${ICON('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6 1.200 0 2.300.2 3.200.7M14 20.500l.6-2.600 5-5 2 2-5 5z"/>')}<span>Edit people<small>${countsText(S.household.members)}. Add, change or remove someone.</small></span></button></div></div>`;
+}
+function peopleClick(t) {
+  const b = t.closest('button'); if (!b) return;
+  if (b.dataset.hide) hideGuide(b.dataset.hide, true); else if (b.dataset.guide) openGuide(b.dataset.guide); else if (b.dataset.people) openPeople();
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
+  const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} a.remove(); return ok;
+}
+const saveCopy = () => download(`family-budget-${todayISO()}.json`, JSON.stringify(S, null, 1), 'application/json');
+function openGuide(id) {
+  const g = GUIDES[id], steps = g.steps[PLACE], {step} = guideState(id), [title, lines, extra, note] = steps[step], last = step === steps.length - 1;
+  const el = sheet(g.name, `<div class="prog" role="progressbar" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${step + 1}"><i style="width:${(step + 1) / steps.length * 100}%"></i></div>
+    <h3>${step + 1}. ${title}</h3><ol class="stp">${lines.map(x => `<li>${x}</li>`).join('')}</ol>${extra || ''}${extra === BACKUP && S.sample ? '<div class="hint">This sheet still holds sample numbers. Do the interview first, so the copy is yours.</div>' : ''}${note ? `<div class="hint">${note}</div>` : ''}<p class="small" role="status" data-said></p>
+    <div class="actions">${step ? '<button type="button" data-g="back">Back</button>' : ''}<button type="button" class="primary" data-g="next">${last ? 'Done' : 'Next'}</button></div>
+    <p><button type="button" class="lnk small" data-g="hide">I don't need this. Hide the button.</button></p>`);
+  const say = m => { $('[data-said]', el).textContent = m; };
+  el.onclick = async ev => {
+    const b = ev.target.closest('[data-g]'); if (!b) return; const a = b.dataset.g;
+    if (a === 'back') { setGuide(id, {step: step - 1}); openGuide(id); }
+    if (a === 'next' && !last) { setGuide(id, {step: step + 1}); openGuide(id); }
+    if (a === 'next' && last) { const finished = PLACE !== 'file' || id !== 'phone'; setGuide(id, {step: 0, done: finished}); closeAll(); render({scrollY: window.scrollY}); if (finished) toast('Done. You can hide that button now.'); }
+    if (a === 'hide') hideGuide(id, true);
+    if (a === 'backup') { saveCopy(); say('Saved. Look in Downloads.'); }
+    if (a === 'prompt') await copyAsk($('[data-said]', el));
+    if (a === 'send') {
+      const url = pageLink();
+      if (navigator.share) { try { await navigator.share({title: document.title, url}); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
+      say(await copyText(url) ? 'Address copied. Paste it into a message to them.' : `The address: ${url}`);
+    }
+  };
+}
+
+// a sheet that knows how to draw itself again, so Undo also works while it is open
+function again(el, fn) { el.again = fn; return el; }
+const kindName = k => KINDS.find(x => x[0] === k)[2];
+const holderFor = key => S.nodes.cc.children.map(id => S.nodes[id]).find(n => n.type === 'holder' && n.person === key);
+const cardsFor = key => { const h = holderFor(key); return h ? h.children.map(id => S.nodes[id]) : []; };
+const jobsFor = key => Object.values(S.nodes).filter(n => n.type === 'income' && n.rec && !pausedNow(n.rec) && (n.iv === 'job:' + key || n.name.startsWith(personName(key) + "'s ")));
+// a Social Security number or a full card number never stays; four digits do
+const trimNumbers = v => String(v).replace(/\d(?:[ -]?\d)*/g, m => { const d = m.replace(/\D/g, ''); return d.length === 9 || d.length > 12 ? 'ends in ' + d.slice(-4) : m; });
+function openPeople() {
+  const h = S.household;
+  again(sheet('Edit people', `<p class="q">Who would you like to change?</p><div class="list">${h.members.map(m => { const c = cardsFor(m.key).length; return `<button type="button" data-who="${esc(m.key)}"><span>${esc(personName(m.key))}</span><span class="small">${kindName(m.kind)}${c ? ` · ${plural(c, 'card')}` : ''} &#8250;</span></button>`; }).join('')}</div>
+    <h3>Add someone</h3><div class="pick">${KINDS.map(([k, , one]) => `<button type="button" data-add="${k}">+ ${one}</button>`).join('')}</div>
+    <p class="small">Add as many as you like: a partner, a child at college, an uncle in the basement.</p>${S.sample ? '<div class="hint">These are sample people. The interview replaces them with yours.</div>' : ''}`, el => {
+    el.querySelectorAll('[data-who]').forEach(b => b.onclick = () => openPerson(b.dataset.who));
+    el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+      snapshot(); const [m, nm] = addMember(h.members, b.dataset.add, x => personName(x.key));
+      S.settings.people[m.key] = nm; syncHolders(); logChange(`${nm} joined the household`); save(); render({scrollY: window.scrollY}); openPerson(m.key, true);
+    });
+  }), openPeople);
+}
+function openPerson(key, isNew) {
+  const m = S.household.members.find(x => x.key === key); if (!m) return openPeople();
+  const cards = cardsFor(key), lastAdult = m.kind === 'adult' && S.household.members.filter(x => x.kind === 'adult').length < 2, name = personName(key);
+  const el = again(sheet(isNew ? 'Add someone' : 'Edit ' + name, `<form autocomplete="off"><button type="button" class="lnk" data-p="list">&#8249; Everyone</button>
+    ${F('Name', 'name', name)}
+    <div class="field"><span>They are</span><div class="pick">${KINDS.map(([k, , one]) => `<button type="button" data-kind="${k}" class="${m.kind === k ? 'on' : ''}" ${lastAdult && k !== 'adult' ? 'disabled' : ''}>${one}</button>`).join('')}</div></div>
+    <h3>Cards</h3>${cards.map(c => `<div class="inl"><input data-c="name:${esc(c.id)}" value="${esc(c.name)}" aria-label="Card name"><input class="l4" data-c="last4:${esc(c.id)}" value="${esc(c.last4 || '')}" placeholder="Last 4" inputmode="numeric" aria-label="Last 4 digits of ${esc(c.name)}"><button type="button" class="x more" data-more-card="${esc(c.id)}" aria-label="Limit, balance and more for ${esc(c.name)}">More</button><button type="button" class="x" data-del-card="${esc(c.id)}" aria-label="Delete ${esc(c.name)}">&#10005;</button></div>`).join('') || '<p class="small">No cards yet.</p>'}
+    <button type="button" class="addf" data-p="card">+ Add a card</button>
+    <h3>Other details</h3>${fieldRows(m.fields || [], 'p')}<button type="button" class="addf" data-p="field">+ Add a detail</button>
+    <p class="small">Last four digits only. Never a Social Security number, a full card number or a password. Changes save as you go.</p>
+    <div class="actions"><button type="button" class="primary" data-p="done">Done</button></div>
+    <div class="actions gone"><button type="button" class="danger" data-p="remove" ${lastAdult ? 'disabled' : ''}>Remove this person</button></div>${lastAdult ? '<p class="small">The sheet needs at least one adult. Add another before removing this one.</p>' : ''}</form>`), () => openPerson(key));
+  const redo = () => { const top = el.scrollTop; save(); render({scrollY: window.scrollY}); openPerson(key); $('.sheet').scrollTop = top; };
+  const back = () => openPerson(key);
+  $('form', el).onsubmit = ev => { ev.preventDefault(); document.activeElement && document.activeElement.blur(); };
+  if (isNew) { const i = $('[name=name]', el); i.focus(); i.select(); }
+  el.onchange = ev => {
+    const i = ev.target; let v = i.value.trim();
+    if (i.name === 'name') { if (!v) { i.value = personName(key); return; } snapshot(); setPersonName(key, v); $('h2 span', el).textContent = 'Edit ' + personName(key); }
+    else if (i.dataset.c) {
+      const [k, id] = i.dataset.c.split(':'), n = S.nodes[id]; if (!n) return;
+      if (k === 'last4') { const d = v.replace(/\D/g, ''); if (d && d.length < 4) { toast('Last 4 must be exactly 4 digits, or blank'); i.value = n.last4 || ''; return; } if (d.length > 4) toast('Kept only the last 4 digits'); v = d.slice(-4); }
+      else { const t = trimNumbers(v); if (t !== v) toast('Kept only the last 4 digits'); v = t || n.name; }
+      snapshot(); n[k] = i.value = v;
+    } else if (i.dataset.f) {
+      const [k, id] = i.dataset.f.split(':'), x = (m.fields || []).find(q => q.id === id); if (!x) return;
+      const t = trimNumbers(v); if (t !== v) toast('Kept only the last 4 digits');
+      snapshot(); x[k === 'pl' ? 'label' : 'value'] = i.value = t;
+    } else return;
+    save(); render({scrollY: window.scrollY});
+  };
+  el.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+    if (d.p === 'list') openPeople();
+    if (d.p === 'done') { closeAll(); toast('Saved'); }
+    if (d.p === 'remove') removeStep(key);
+    if (d.kind && d.kind !== m.kind) { snapshot(); m.kind = d.kind; syncHolders(); redo(); }
+    if (d.p === 'field') { snapshot(); (m.fields = m.fields || []).push({id: newId('f'), label: '', value: ''}); redo(); const all = document.querySelectorAll('.sheet [data-f^="pl:"]'); all[all.length - 1].focus(); }
+    if (d.delfield) { snapshot(); m.fields = m.fields.filter(f => f.id !== d.delfield); redo(); toast('Detail removed', true); }
+    if (d.p === 'card') {
+      snapshot(); let hold = holderFor(key);
+      if (!hold) { const id = newId('cc'); hold = S.nodes[id] = {id, parent: 'cc', type: 'holder', person: key, name: '', children: []}; S.nodes.cc.children.push(id); }
+      const id = newId('c'); S.nodes[id] = {id, parent: hold.id, type: 'card', name: 'New card', last4: '', limit: 0, balance: 0, rate: 0, children: []}; hold.children.push(id);
+      redo(); const i = $(`.sheet [data-c="name:${CSS.escape(id)}"]`); i.focus(); i.select();
+    }
+    if (d.moreCard) editNode(S.nodes[d.moreCard], back);
+    if (d.delCard) confirmDelete({nodeId: d.delCard}, () => { syncHolders(); save(); render({scrollY: window.scrollY}); back(); });
+  };
+}
+
+// Remove, in short steps: their devices first, then their cards, then the last yes
+function removeStep(key, step = 'device', cards = 'keep') {
+  if (!isMember(key)) return openPeople();
+  const name = personName(key), n = esc(name), theirs = cardsFor(key), jobs = jobsFor(key), others = S.household.members.filter(m => m.key !== key);
+  const go = (s, c = cards) => removeStep(key, s, c);
+  if (step === 'device') return again(sheet('Remove ' + name, `<p class="q">Does ${n} still have this page, or a copy of it, on a phone or computer?</p><div class="list"><button type="button" data-r="yes"><span>Yes, or I'm not sure</span><span>&#8250;</span></button><button type="button" data-r="no"><span>No</span><span>&#8250;</span></button></div><p><button type="button" class="lnk" data-r="stop">Go back</button></p>`, el => {
+    $('[data-r=yes]', el).onclick = () => go('off'); $('[data-r=no]', el).onclick = () => go('cards'); $('[data-r=stop]', el).onclick = () => openPerson(key);
+  }), () => openPerson(key));
+  if (step === 'off') return again(sheet('Their devices', (SERVER
+    ? `<p>Removing ${n} here does not close their way in. On your home server:</p><ol class="stp"><li>On the dashboard, open Settings and tap <b>Lock out every other device</b>. Then let your own back in with the new code.</li><li>Take their devices off your private network.</li><li>Change any password they know.</li></ol><p class="small">The AI that set up your server can walk you through these.</p>`
+    : `<p>If you gave ${n} a copy, it is theirs now. It stays as it was the day you sent it, and nothing you change here reaches it. This page can't take it back.</p><p>If they use this computer, they can still open this page. A separate computer account for each person fixes that.</p>`)
+    + `<p>Want a backup first?</p><div class="pick"><button type="button" data-r="save">Save a backup</button></div><p class="small" role="status" data-said></p><div class="actions"><button type="button" data-r="back">Back</button><button type="button" class="primary" data-r="next">Next</button></div>`, el => {
+    $('[data-r=save]', el).onclick = () => { saveCopy(); $('[data-said]', el).textContent = 'Saved. Look in Downloads.'; };
+    $('[data-r=back]', el).onclick = () => go('device'); $('[data-r=next]', el).onclick = () => go('cards');
+  }), () => openPerson(key));
+  if (step === 'cards' && theirs.length) return again(sheet('Their cards', `<p class="q">Where should ${n}'s ${plural(theirs.length, 'card')} go?</p><div class="list"><button type="button" data-to="keep"><span>Leave under ${n}'s name</span><span>&#8250;</span></button>${others.map(m => `<button type="button" data-to="${esc(m.key)}"><span>Move to ${esc(personName(m.key))}</span><span>&#8250;</span></button>`).join('')}</div><p class="small">Either way, the balances and past spending stay.</p>`, el => {
+    el.querySelectorAll('[data-to]').forEach(b => b.onclick = () => go('sure', b.dataset.to));
+  }), () => openPerson(key));
+  const plan = [`${n} comes off the list of people.`, 'Their past spending stays in your totals.'];
+  if (theirs.length) plan.push(cards === 'keep' ? 'Their cards stay, marked "no longer in household".' : `Their cards move to ${esc(personName(cards))}.`);
+  if (jobs.length) plan.push(`Repeating income is paused: ${jobs.map(j => esc(j.name)).join(', ')}.`);
+  again(sheet(`Remove ${name}?`, `<ul class="stp">${plan.map(x => `<li>${x}</li>`).join('')}</ul><p class="small">You can undo right after.</p><div class="actions"><button type="button" id="no">Keep ${n}</button><button type="button" class="danger" id="yes">Remove</button></div>`, el => {
+    $('#no', el).onclick = () => openPerson(key);
+    $('#yes', el).onclick = () => {
+      snapshot();
+      if (cards !== 'keep' && theirs.length) {
+        const from = holderFor(key); let to = holderFor(cards);
+        if (!to) { const id = newId('cc'); to = S.nodes[id] = {id, parent: 'cc', type: 'holder', person: cards, name: '', children: []}; S.nodes.cc.children.push(id); }
+        for (const c of theirs) { c.parent = to.id; to.children.push(c.id); } from.children = [];
+      }
+      for (const j of jobs) setPaused(j, true);
+      removeMember(key); save(); render({scrollY: window.scrollY}); openPeople(); toast(`${name} removed. Past spending stays.`, true);
+    };
+  }), () => openPerson(key));
+}
+
+/* ============================================================
+   Start
+   ============================================================ */
+function openFromAddress() { if (location.hash.startsWith('#approve/')) { const id = location.hash.slice(9); setAddress(null, '', location.pathname); openApproval(id, null); } }
+try { OPEN = new Set(JSON.parse(store.getItem(OPEN_KEY)) || []); } catch (_) { OPEN = new Set(); }
+if (SERVER) {
+  startShared();
+  const look = () => { if (document.visibilityState === 'visible') { if (SYNC.ready) sync(); else if (SYNC.state !== 'loading') startShared(); } };
+  document.addEventListener('visibilitychange', look); window.addEventListener('online', look); setInterval(() => { if (SYNC.state === 'saved') look(); }, 15000);
+} else {
+  try { S = JSON.parse(store.getItem(KEY)); } catch (_) { S = null; }
+  if (!S || !S.nodes) {
+    S = null;
+    try { const old = JSON.parse(store.getItem(V1_KEY)); if (old && old.nodes && !old.sample) S = old; } catch (_) {}
+    if (!S) S = sampleData();
+  }
+  migrate(S); save();
+  render(); openFromAddress();
+}
+
+/* ============================================================
+   The kit's box about prompts, the same as on every module
+   ============================================================ */
+if (window.Places) (() => {
+  const K = 'dreamer-kit-settings-v1', kept = () => { try { return JSON.parse(localStorage.getItem(K)); } catch (_) { return null; } };
+  let told = null; // the dashboard's settings, sent when this page is open inside it
+  Places.use({get: () => told || kept() || window.KIT_SETTINGS || {}, put: x => { try { localStorage.setItem(K, JSON.stringify({...(kept() || window.KIT_SETTINGS || {}), ...x})); return true; } catch (_) { return false; } }});
+  window.addEventListener('message', e => { if (e.source === window.parent && e.source !== window && e.data && e.data.kit === 'settings' && isObj(e.data.S)) { told = e.data.S; Places.draw(); } });
+  if (window.parent !== window) window.parent.postMessage({kit: 'hello'}, location.protocol === 'file:' || self.origin === 'null' ? '*' : location.origin);
+  const top = $('#askbox'), box = Places.box(), b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Copy the prompt: Money on two phones'; b.onclick = () => copyAsk($('#asksay'));
+  box.append(b); top.prepend(box); top.hidden = false;
+})();
+</script>
+</body>
+</html>
